@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#0066cc">
+  <title>Jan Raksha Setu | जन रक्षा सेतु | Public Flood Alert</title>
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    /* ===============================================
+       JAN RAKSHA SETU - PUBLIC FLOOD PORTAL
+       Clean, Accessible, Mobile-First Design
+       =============================================== */
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #0066cc;
+      --primary-dark: #004c99;
+      --primary-light: #e6f0ff;
+      --secondary: #00aa88;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --warning: #f59e0b;
+      --warning-light: #fef3c7;
+      --success: #10b981;
+      --success-light: #d1fae5;
+      --info: #3b82f6;
+      --info-light: #dbeafe;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-600: #4b5563;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-hindi: 'Noto Sans Devanagari', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--gray-50);
+      color: var(--gray-900);
+      line-height: 1.5;
+      padding-bottom: 80px;
+      /* Space for bottom nav */
+    }
+
+    /* Hindi text support */
+    [lang="hi"] {
+      font-family: var(--font-hindi);
+    }
+
+    /* Emergency Banner - Changes based on alert level */
+    .emergency-banner {
+      background: var(--success);
+      color: white;
+      padding: 12px 16px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.3s ease;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow);
+    }
+
+    .emergency-banner.watch {
+      background: var(--warning);
+    }
+
+    .emergency-banner.alert {
+      background: #f97316;
+    }
+
+    .emergency-banner.danger {
+      background: var(--danger);
+      animation: pulse 1.5s infinite;
+    }
+
+    .emergency-banner.critical {
+      background: #7f1d1d;
+      animation: pulse-critical 1s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.9;
+        background: #b91c1c;
+      }
+    }
+
+    @keyframes pulse-critical {
+
+      0%,
+      100% {
+        opacity: 1;
+        background: #7f1d1d;
+      }
+
+      50% {
+        opacity: 0.9;
+        background: #991b1b;
+      }
+    }
+
+    /* Header */
+    .app-header {
+      background: white;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--primary);
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 48px;
+      height: 48px;
+      background: var(--primary-light);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      font-size: 24px;
+    }
+
+    .logo-text h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .logo-text p {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    .lang-selector {
+      background: var(--gray-100);
+      border: 1px solid var(--gray-200);
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--gray-700);
+      cursor: pointer;
+    }
+
+    /* Panic Button */
+    .panic-btn {
+      background: var(--danger);
+      color: white;
+      border: none;
+      border-radius: 40px;
+      padding: 12px 24px;
+      font-weight: 700;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow-lg);
+      cursor: pointer;
+      transition: transform 0.2s;
+      margin: 16px;
+      width: calc(100% - 32px);
+      justify-content: center;
+    }
+
+    .panic-btn:active {
+      transform: scale(0.98);
+    }
+
+    .panic-btn i {
+      font-size: 20px;
+    }
+
+    /* Zone Selector */
+    .zone-selector {
+      background: white;
+      margin: 16px;
+      padding: 16px;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .zone-label {
+      font-size: 14px;
+      color: var(--gray-600);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .zone-dropdown {
+      width: 100%;
+      padding: 14px;
+      border: 2px solid var(--gray-200);
+      border-radius: 12px;
+      font-size: 16px;
+      color: var(--gray-800);
+      background: white;
+      margin-bottom: 12px;
+    }
+
+    .zone-dropdown:focus {
+      border-color: var(--primary);
+      outline: none;
+    }
+
+    /* Status Card */
+    .status-card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      margin: 16px;
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--success);
+    }
+
+    .status-card.watch {
+      border-left-color: var(--warning);
+    }
+
+    .status-card.alert {
+      border-left-color: #f97316;
+    }
+
+    .status-card.danger {
+      border-left-color: var(--danger);
+    }
+
+    .status-card.critical {
+      border-left-color: #7f1d1d;
+    }
+
+    .status-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .status-badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .status-badge.normal {
+      background: var(--success-light);
+      color: #065f46;
+    }
+
+    .status-badge.watch {
+      background: var(--warning-light);
+      color: #92400e;
+    }
+
+    .status-badge.alert {
+      background: #ffedd5;
+      color: #9a3412;
+    }
+
+    .status-badge.danger {
+      background: var(--danger-light);
+      color: #991b1b;
+    }
+
+    .status-badge.critical {
+      background: #fee2e2;
+      color: #7f1d1d;
+    }
+
+    .water-level {
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--gray-800);
+    }
+
+    .water-level small {
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--gray-500);
+    }
+
+    /* Quick Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 16px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 16px 8px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-card i {
+      font-size: 24px;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Section Headers */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 24px 16px 12px;
+    }
+
+    .section-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .section-header a {
+      color: var(--primary);
+      font-size: 14px;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    /* Official Broadcasts */
+    .broadcasts-list {
+      background: white;
+      margin: 0 16px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .broadcast-item {
+      padding: 16px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .broadcast-item:last-child {
+      border-bottom: none;
+    }
+
+    .broadcast-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--gray-100);
+      color: var(--gray-600);
+      margin-bottom: 4px;
+      display: inline-block;
+    }
+
+    .broadcast-tag.evac {
+      background: var(--danger-light);
+      color: var(--danger);
+    }
+
+    .broadcast-tag.shelter {
+      background: var(--success-light);
+      color: #065f46;
+    }
+
+    .broadcast-tag.road {
+      background: var(--warning-light);
+      color: #92400e;
+    }
+
+    .broadcast-content {
+      flex: 1;
+    }
+
+    .broadcast-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--gray-800);
+    }
+
+    .broadcast-time {
+      font-size: 11px;
+      color: var(--gray-500);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Community Report Form */
+    .report-form {
+      background: white;
+      margin: 0 16px 16px;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--gray-700);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid var(--gray-200);
+      border-radius: 12px;
+      font-size: 15px;
+      transition: border-color 0.2s;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+      outline: none;
+    }
+
+    .urgent-checkbox {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .urgent-checkbox input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--danger);
+    }
+
+    .photo-attach {
+      background: var(--gray-100);
+      border: 2px dashed var(--gray-300);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      color: var(--gray-500);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .photo-attach:hover {
+      background: var(--gray-200);
+    }
+
+    .photo-attach i {
+      font-size: 24px;
+      margin-bottom: 4px;
+    }
+
+    .submit-report {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      width: 100%;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .submit-report:hover {
+      background: var(--primary-dark);
+    }
+
+    /* Community Feed */
+    .feed-list {
+      background: white;
+      margin: 0 16px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .feed-item {
+      padding: 16px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      gap: 12px;
+    }
+
+    .feed-item.urgent {
+      background: #fff5f5;
+    }
+
+    .feed-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--gray-100);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gray-600);
+      flex-shrink: 0;
+    }
+
+    .feed-icon.urgent {
+      background: var(--danger-light);
+      color: var(--danger);
+    }
+
+    .feed-content {
+      flex: 1;
+    }
+
+    .feed-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .feed-location {
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .feed-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--gray-100);
+      color: var(--gray-600);
+    }
+
+    .feed-badge.urgent {
+      background: var(--danger);
+      color: white;
+    }
+
+    .feed-time {
+      font-size: 11px;
+      color: var(--gray-500);
+    }
+
+    .feed-desc {
+      font-size: 14px;
+      color: var(--gray-700);
+      margin: 4px 0;
+    }
+
+    /* Map Container */
+    .map-container {
+      height: 300px;
+      margin: 0 16px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--gray-200);
+    }
+
+    #public-map {
+      height: 100%;
+      width: 100%;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin: 12px 16px;
+      padding: 12px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .find-shelter-btn {
+      background: var(--secondary);
+      color: white;
+      border: none;
+      border-radius: 30px;
+      padding: 12px 20px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 16px 16px;
+      width: calc(100% - 32px);
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Emergency Contacts Accordion */
+    .contacts-accordion {
+      background: white;
+      margin: 0 16px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .contact-item {
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .contact-header {
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      background: white;
+      transition: background 0.2s;
+    }
+
+    .contact-header:hover {
+      background: var(--gray-50);
+    }
+
+    .contact-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--primary-light);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+    }
+
+    .contact-info {
+      flex: 1;
+    }
+
+    .contact-name {
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .contact-number {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    /* Chatbot */
+    .chatbot-container {
+      position: fixed;
+      bottom: 90px;
+      right: 16px;
+      z-index: 100;
+    }
+
+    .chat-window {
+      display: none;
+      background: white;
+      border-radius: 20px;
+      box-shadow: var(--shadow-lg);
+      width: 320px;
+      max-width: calc(100vw - 32px);
+      margin-bottom: 10px;
+      overflow: hidden;
+      border: 1px solid var(--gray-200);
+    }
+
+    .chat-window.open {
+      display: block;
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .chat-header {
+      background: var(--primary);
+      color: white;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-avatar {
+      width: 36px;
+      height: 36px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .chat-header h4 {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .chat-header p {
+      font-size: 11px;
+      opacity: 0.8;
+    }
+
+    .chat-messages {
+      height: 300px;
+      overflow-y: auto;
+      padding: 16px;
+      background: var(--gray-50);
+    }
+
+    .message {
+      margin-bottom: 12px;
+      max-width: 80%;
+    }
+
+    .message.bot {
+      align-self: flex-start;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      margin-left: auto;
+    }
+
+    .message-content {
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .bot .message-content {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-bottom-left-radius: 4px;
+    }
+
+    .user .message-content {
+      background: var(--primary);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .quick-replies {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--gray-200);
+    }
+
+    .quick-reply-btn {
+      background: var(--gray-100);
+      border: 1px solid var(--gray-200);
+      border-radius: 16px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .quick-reply-btn:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .chat-input-area {
+      display: flex;
+      padding: 12px;
+      border-top: 1px solid var(--gray-200);
+      background: white;
+    }
+
+    .chat-input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid var(--gray-200);
+      border-radius: 20px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .chat-input:focus {
+      border-color: var(--primary);
+    }
+
+    .chat-send {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 20px;
+      padding: 10px 16px;
+      margin-left: 8px;
+      cursor: pointer;
+    }
+
+    .chat-fab {
+      width: 56px;
+      height: 56px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-lg);
+      cursor: pointer;
+      margin-left: auto;
+    }
+
+    .chat-notif {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: var(--danger);
+      color: white;
+      font-size: 10px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid white;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 12px;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+      border-top: 1px solid var(--gray-200);
+      z-index: 40;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: var(--gray-500);
+      font-size: 11px;
+      cursor: pointer;
+      flex: 1;
+      transition: color 0.2s;
+    }
+
+    .nav-item i {
+      font-size: 20px;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+    }
+
+    /* Page Sections */
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 24px;
+      padding: 24px;
+      max-width: 400px;
+      width: 100%;
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: var(--gray-100);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .modal-icon {
+      font-size: 48px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .modal-number {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--primary);
+      text-align: center;
+      margin: 16px 0;
+    }
+
+    .modal-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      width: 100%;
+      cursor: pointer;
+    }
+
+    /* Loading & Toast */
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 16px;
+      right: 16px;
+      background: var(--gray-800);
+      color: white;
+      padding: 12px 16px;
+      border-radius: 30px;
+      font-size: 14px;
+      text-align: center;
+      z-index: 150;
+      animation: slideUp 0.3s ease;
+      max-width: 300px;
+      margin: 0 auto;
+    }
+
+    /* Responsive adjustments */
+    @media (min-width: 768px) {
+      body {
+        max-width: 500px;
+        margin: 0 auto;
+        background: var(--gray-100);
+      }
+
+      .bottom-nav {
+        max-width: 500px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Emergency Banner - Updates from Government System -->
+  <div class="emergency-banner" id="emergencyBanner">
+    <i class="fas fa-shield-alt"></i>
+    <span id="bannerMessage">NORMAL: No immediate flood threat. Stay alert.</span>
+  </div>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="logo-area">
+      <div class="logo-icon">
+        <i class="fas fa-people-arrows"></i>
+      </div>
+      <div class="logo-text">
+        <h1>जन रक्षा सेतु</h1>
+        <p>Jan Raksha Setu • Public Flood Portal</p>
+        <span id="cmd-center-sync"
+          style="font-size: 9px; color: var(--gray-400); display: flex; align-items: center; gap: 4px;">
+          <span
+            style="width: 6px; height: 6px; border-radius: 50%; background: var(--success); display: inline-block;"></span>
+          COMMAND CENTER CONNECTED
+        </span>
+      </div>
+    </div>
+    <select class="lang-selector" id="langSelector">
+      <option value="en">🇬🇧 English</option>
+      <option value="hi">🇮🇳 हिन्दी</option>
+      <option value="ta">🇮🇳 தமிழ்</option>
+    </select>
+  </header>
+
+  <!-- Panic Button -->
+  <button class="panic-btn" onclick="callEmergency()">
+    <i class="fas fa-exclamation-triangle"></i> SOS EMERGENCY • 112
+  </button>
+
+  <!-- Zone Selector -->
+  <div class="zone-selector">
+    <div class="zone-label">
+      <i class="fas fa-map-marker-alt" style="color: var(--primary);"></i>
+      Select Your Zone for Live Updates
+    </div>
+    <select class="zone-dropdown" id="zoneSelect" onchange="updateZoneStatus()">
+      <option value="adyar">Adyar, Chennai</option>
+      <option value="velachery">Velachery, Chennai</option>
+      <option value="t-nagar">T Nagar, Chennai</option>
+      <option value="madipakkam">Madipakkam, Chennai</option>
+      <option value="guindy">Guindy, Chennai</option>
+      <option value="other">Other Area</option>
+    </select>
+
+    <!-- Status Card - Updates from Government Data -->
+    <div class="status-card" id="statusCard">
+      <div class="status-header">
+        <span class="status-badge normal" id="statusBadge">NORMAL</span>
+        <span style="color: var(--gray-500); font-size: 13px;">
+          <i class="fas fa-sync-alt fa-spin" style="margin-right: 4px;"></i>Live
+        </span>
+      </div>
+      <div class="water-level" id="waterLevel">
+        2.4 <small>m</small>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-top: 8px;">
+        <span><i class="fas fa-arrow-up" style="color: var(--warning);"></i> Rising slowly</span>
+        <span>Updated: <span id="updateTime">Just now</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <i class="fas fa-home"></i>
+      <div class="stat-value" id="shelterCount">12</div>
+      <div class="stat-label">Open Shelters</div>
+    </div>
+    <div class="stat-card">
+      <i class="fas fa-people-arrows"></i>
+      <div class="stat-value" id="evacCount">2,845</div>
+      <div class="stat-label">Evacuated</div>
+    </div>
+    <div class="stat-card">
+      <i class="fas fa-tint"></i>
+      <div class="stat-value" id="rainfall">24.6</div>
+      <div class="stat-label">Rain (mm)</div>
+    </div>
+  </div>
+
+  <!-- Pages Container -->
+  <div id="app">
+    <!-- HOME PAGE -->
+    <div class="page active" id="page-home">
+      <!-- Official Broadcasts Section -->
+      <div class="section-header">
+        <h2><i class="fas fa-bullhorn" style="color: var(--primary); margin-right: 6px;"></i> Official Broadcasts</h2>
+        <a href="#" onclick="showPage('alerts')">View All <i class="fas fa-arrow-right"></i></a>
+      </div>
+
+      <div class="broadcasts-list" id="officialBroadcasts">
+        <!-- Populated by JavaScript -->
+      </div>
+
+      <!-- Community Report Section -->
+      <div class="section-header">
+        <h2><i class="fas fa-pen" style="color: var(--primary); margin-right: 6px;"></i> Report Ground Situation</h2>
+      </div>
+
+      <div class="report-form">
+        <div class="form-group">
+          <label>Your Location</label>
+          <input type="text" class="form-control" id="reportLocation" placeholder="e.g., Gandhi Street, Velachery"
+            value="Adyar">
+        </div>
+
+        <div class="form-group">
+          <label>Issue Type</label>
+          <select class="form-control" id="reportType">
+            <option value="water">💧 Waterlogged</option>
+            <option value="rescue">🆘 Need Rescue</option>
+            <option value="road">🚧 Road Blocked</option>
+            <option value="power">⚡ Electricity Outage</option>
+            <option value="other">📌 Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Description</label>
+          <textarea class="form-control" id="reportDesc" rows="2" placeholder="Brief description..."></textarea>
+        </div>
+
+        <div class="urgent-checkbox">
+          <input type="checkbox" id="urgentReport">
+          <label for="urgentReport"><span style="color: var(--danger); font-weight: 600;">⚠️ This is URGENT /
+              Emergency</span></label>
+        </div>
+
+        <div class="photo-attach" onclick="simulatePhoto()">
+          <i class="fas fa-camera"></i>
+          <div>Attach Photo (Optional)</div>
+        </div>
+
+        <button class="submit-report" onclick="submitReport()">
+          <i class="fas fa-paper-plane"></i> SEND REPORT TO CONTROL ROOM
+        </button>
+        <p style="font-size: 11px; color: var(--gray-500); text-align: center; margin-top: 8px;">
+          Your report helps authorities respond faster
+        </p>
+      </div>
+
+      <!-- Community Feed -->
+      <div class="section-header">
+        <h2><i class="fas fa-users" style="color: var(--primary); margin-right: 6px;"></i> Community Reports</h2>
+      </div>
+
+      <div class="feed-list" id="communityFeed">
+        <!-- Populated by JavaScript -->
+      </div>
+    </div>
+
+    <!-- ALERTS PAGE -->
+    <div class="page" id="page-alerts">
+      <div class="section-header">
+        <h2>All Official Alerts</h2>
+      </div>
+      <div class="broadcasts-list" id="allAlertsList"></div>
+    </div>
+
+    <div class="page" id="page-map">
+      <div class="section-header">
+        <h2><i class="fas fa-map" style="color: var(--primary);"></i> Emergency Map</h2>
+      </div>
+
+      <div class="location-filters" style="margin: 0 16px 16px; display: flex; gap: 8px;">
+        <select class="form-control" id="state-select" onchange="onStateChange()"
+          style="flex: 1; padding: 8px; font-size: 13px;">
+          <option value="">All States</option>
+        </select>
+        <select class="form-control" id="district-select" onchange="updatePublicMarkers()"
+          style="flex: 1; padding: 8px; font-size: 13px;">
+          <option value="">All Districts</option>
+        </select>
+      </div>
+
+      <div class="map-container">
+        <div id="public-map"></div>
+      </div>
+
+      <div class="map-legend">
+        <div class="legend-item"><span class="legend-dot" style="background: #0066cc;"></span> You</div>
+        <div class="legend-item"><span class="legend-dot" style="background: #ef4444;"></span> Hospitals</div>
+        <div class="legend-item"><span class="legend-dot" style="background: #10b981;"></span> Relief Camps</div>
+        <div class="legend-item"><span class="legend-dot" style="background: #f59e0b;"></span> Road Blocks</div>
+      </div>
+
+      <button class="find-shelter-btn" onclick="findNearestShelter()">
+        <i class="fas fa-location-arrow"></i> Find Nearest Shelter
+      </button>
+
+      <div class="section-header" style="margin-top: 8px;">
+        <h2>Open Relief Camps</h2>
+      </div>
+
+      <div class="broadcasts-list" id="shelterList"></div>
+    </div>
+
+    <!-- CONTACTS PAGE -->
+    <div class="page" id="page-contacts">
+      <div class="section-header">
+        <h2><i class="fas fa-phone-alt" style="color: var(--primary);"></i> Emergency Contacts</h2>
+      </div>
+
+      <div class="contacts-accordion" id="contactsList"></div>
+
+      <div
+        style="margin: 24px 16px; padding: 16px; background: var(--primary-light); border-radius: 16px; text-align: center;">
+        <i class="fas fa-hospital" style="font-size: 32px; color: var(--primary); margin-bottom: 8px;"></i>
+        <h3 style="margin-bottom: 8px;">Medical Emergencies</h3>
+        <p style="font-size: 14px; margin-bottom: 12px;">Ambulance services available 24/7</p>
+        <a href="tel:108"
+          style="background: var(--primary); color: white; padding: 12px 24px; border-radius: 30px; text-decoration: none; display: inline-block; font-weight: 600;">📞
+          CALL 108</a>
+      </div>
+    </div>
+
+    <!-- SUPPORT PAGE -->
+    <div class="page" id="page-support">
+      <div class="section-header">
+        <h2><i class="fas fa-headset" style="color: var(--primary);"></i> Customer Care</h2>
+      </div>
+
+      <div class="report-form">
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 13px; font-weight: 600; color: var(--gray-700); margin-bottom: 6px;">
+            Subject
+          </label>
+          <select id="supportSubject"
+            style="width: 100%; padding: 12px; border: 1px solid var(--gray-200); border-radius: 12px; font-family: inherit; font-size: 14px; outline: none; background: var(--gray-50);">
+            <option value="general">General Inquiry</option>
+            <option value="shelter">Shelter Inquiry</option>
+            <option value="medical">Medical Assistance</option>
+            <option value="food">Food/Supplies</option>
+            <option value="complaint">Feedback/Complaint</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 13px; font-weight: 600; color: var(--gray-700); margin-bottom: 6px;">
+            Your Message
+          </label>
+          <textarea id="supportMessage" placeholder="How can we help you today?"
+            style="width: 100%; padding: 12px; border: 1px solid var(--gray-200); border-radius: 12px; font-family: inherit; font-size: 14px; min-height: 100px; outline: none; background: var(--gray-50); resize: none;"></textarea>
+        </div>
+
+        <button class="submit-report" onclick="sendSupportMessage()">
+          <i class="fas fa-paper-plane"></i> SUBMIT TO CUSTOMER CARE
+        </button>
+      </div>
+
+      <div class="section-header">
+        <h2><i class="fas fa-inbox" style="color: var(--primary);"></i> Official Replies</h2>
+      </div>
+      <div class="feed-list" id="supportRepliesList" style="margin-bottom: 80px;">
+        <div style="padding: 30px; text-align: center; color: var(--gray-500);">
+          <i class="fas fa-envelope-open" style="font-size: 32px; margin-bottom: 12px; opacity: 0.3;"></i>
+          <p>No messages from authorities yet</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <div class="nav-item active" onclick="showPage('home', this)">
+      <i class="fas fa-home"></i>
+      <span>Home</span>
+    </div>
+    <div class="nav-item" onclick="showPage('alerts', this)">
+      <i class="fas fa-bell"></i>
+      <span>Alerts</span>
+    </div>
+    <div class="nav-item" onclick="showPage('map', this)">
+      <i class="fas fa-map"></i>
+      <span>Map</span>
+    </div>
+    <div class="nav-item" onclick="showPage('support', this)">
+      <i class="fas fa-headset"></i>
+      <span>Support</span>
+    </div>
+    <div class="nav-item" onclick="showPage('contacts', this)">
+      <i class="fas fa-phone-alt"></i>
+      <span>Contacts</span>
+    </div>
+  </nav>
+
+  <!-- Chatbot -->
+  <div class="chatbot-container">
+    <div class="chat-window" id="chatWindow">
+      <div class="chat-header">
+        <div class="chat-avatar">
+          <i class="fas fa-robot"></i>
+        </div>
+        <div>
+          <h4>Raksha Sahayak</h4>
+          <p>Flood Assistance Bot</p>
+        </div>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="message bot">
+          <div class="message-content">
+            Namaste! 🙏 I'm here to help. Ask me about shelters, evacuation, or safety tips.
+          </div>
+        </div>
+      </div>
+      <div class="quick-replies">
+        <button class="quick-reply-btn" onclick="chatAsk('shelter')">🏕️ Nearest Shelter</button>
+        <button class="quick-reply-btn" onclick="chatAsk('evacuate')">🚨 Evacuation</button>
+        <button class="quick-reply-btn" onclick="chatAsk('safety')">🛡️ Safety Tips</button>
+        <button class="quick-reply-btn" onclick="chatAsk('contacts')">📞 Emergency Numbers</button>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" class="chat-input" id="chatInput" placeholder="Type your question...">
+        <button class="chat-send" onclick="sendChat()"><i class="fas fa-paper-plane"></i></button>
+      </div>
+    </div>
+    <button class="chat-fab" onclick="toggleChat()">
+      <i class="fas fa-comment-dots"></i>
+      <span class="chat-notif" id="chatNotif">1</span>
+    </button>
+  </div>
+
+  <!-- Emergency Call Modal -->
+  <div class="modal" id="emergencyModal">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+      <div class="modal-icon">🚨</div>
+      <div class="modal-title">Emergency Services</div>
+      <div class="modal-number" id="emergencyNumber">112</div>
+      <button class="modal-btn" onclick="makeCall()">
+        <i class="fas fa-phone-alt"></i> CALL NOW
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer"
+    style="position: fixed; bottom: 100px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 1000;">
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ===============================================
+    // PUBLIC PORTAL - JAN RAKSHA SETU
+    // Connected to Government NFMS Pro System
+    // ===============================================
+
+    // State
+    let currentLang = 'en';
+    let currentZone = 'adyar';
+    let governmentData = {
+      status: 'normal',
+      waterLevel: 2.4,
+      waterLevelCm: 240,
+      code: 0,
+      lastUpdate: new Date().toISOString(),
+      alerts: [],
+      shelters: []
+    };
+
+    const GEODATA = {
+      "Tamil Nadu": {
+        "Chennai": ["Adyar", "Velachery", "Madipakkam", "T Nagar", "Guindy"],
+        "Coimbatore": ["Gandhipuram", "Peelamedu", "RS Puram"],
+        "Madurai": ["Anna Nagar", "Simmakkal", "KK Nagar"]
+      },
+      "Maharashtra": {
+        "Mumbai": ["Colaba", "Andheri", "Bandra", "Dadar", "Worli"],
+        "Pune": ["Kothrud", "Viman Nagar", "Hinjewadi"],
+        "Nagpur": ["Sitabuldi", "Dharampeth"]
+      },
+      "Delhi": {
+        "New Delhi": ["Connaught Place", "Chanakyapuri", "Dwarka"],
+        "South Delhi": ["Saket", "Hauz Khas", "Greater Kailash", "RK Puram"],
+        "North Delhi": ["Rohini", "Model Town"]
+      },
+      "Karnataka": {
+        "Bangalore": ["Indiranagar", "Koramangala", "Whitefield", "Jayanagar", "Hebbal"],
+        "Mysore": ["Gokulam", "Jayalakshmipuram"]
+      },
+      "West Bengal": {
+        "Kolkata": ["Salt Lake", "Park Street", "New Town", "Gariahat", "Ballygunge"],
+        "Howrah": ["Shibpur", "Liluah"]
+      },
+      "Gujarat": {
+        "Ahmedabad": ["Satellite", "Navrangpura", "Prahlad Nagar", "Bodakdev"],
+        "Surat": ["Adajan", "Vesu"]
+      },
+      "Uttar Pradesh": {
+        "Lucknow": ["Gomti Nagar", "Hazratganj", "Indira Nagar"],
+        "Varanasi": ["Lanka", "Sigra"]
+      },
+      "Bihar": {
+        "Patna": ["Boring Road", "Kankarbagh", "Danapur"],
+        "Gaya": ["Bodh Gaya", "Civil Lines"]
+      },
+      "Rajasthan": {
+        "Jaipur": ["Malviya Nagar", "Vaishali Nagar", "C-Scheme"],
+        "Jodhpur": ["Sardarpura", "Shastri Nagar"]
+      },
+      "Telangana": {
+        "Hyderabad": ["Banjara Hills", "Gachibowli", "Hitech City", "Secunderabad"],
+        "Warangal": ["Hanamkonda", "Kazipet"]
+      },
+      "Kerala": {
+        "Kochi": ["Ernakulam", "Edappally", "Fort Kochi"],
+        "Thiruvananthapuram": ["Vazhuthacaud", "Pattom"]
+      },
+      "Haryana": {
+        "Gurugram": ["DLF Phase 3", "Sohna Road", "Sector 45"],
+        "Faridabad": ["Sector 15", "NIT"]
+      }
+    };
+
+    const HOSPITALS_DATA = [
+      { lat: 12.8699, lng: 80.2184, name: 'Node 1 - Main Center (Adyar)', state: 'Tamil Nadu', district: 'Chennai', village: 'Adyar', extra: 'Primary Hub | Doctors: 12 | Supplies: Critical' },
+      { lat: 13.0113, lng: 80.2355, name: 'Apollo Hospital (Greams Road)', state: 'Tamil Nadu', district: 'Chennai', village: 'Adyar', extra: 'Main Multispecialty | Advanced ICU | 24/7' },
+      { lat: 12.9249, lng: 80.1277, name: 'RGGH - Madras Medical College', state: 'Tamil Nadu', district: 'Chennai', village: 'Guindy', extra: 'Govt General Hospital | Level 1 Trauma' },
+      { lat: 12.9815, lng: 80.2185, name: 'Velachery Rescue Hub', state: 'Tamil Nadu', district: 'Chennai', village: 'Velachery', extra: 'Flood Prone Area | Boats: 15' },
+      { lat: 12.9165, lng: 79.1325, name: 'CMC Vellore', state: 'Tamil Nadu', district: 'Vellore', village: 'Main Campus', extra: 'World Class Medical Care | Research Center' },
+      { lat: 11.0168, lng: 76.9558, name: 'PSG Hospitals Coimbatore', state: 'Tamil Nadu', district: 'Coimbatore', village: 'Peelamedu', extra: 'Private Multispecialty | Disaster Ready' },
+      { lat: 18.9934, lng: 72.8122, name: 'Tata Memorial Hospital', state: 'Maharashtra', district: 'Mumbai', village: 'Worli', extra: 'Cancer Research & Treatment | Specialized' },
+      { lat: 18.9220, lng: 72.8347, name: 'Colaba Emergency Ward', state: 'Maharashtra', district: 'Mumbai', village: 'Colaba', extra: 'Coastal Relief | Navy Assisted' },
+      { lat: 19.1136, lng: 72.8697, name: 'Nanavati Max Hospital', state: 'Maharashtra', district: 'Mumbai', village: 'Andheri', extra: 'Super Specialty | Cardiac focus' },
+      { lat: 18.5204, lng: 73.8567, name: 'Ruby Hall Clinic Pune', state: 'Maharashtra', district: 'Pune', village: 'Kothrud', extra: 'Modern Care | Air Ambulance' },
+      { lat: 19.0176, lng: 72.8461, name: 'KEM Hospital Mumbai', state: 'Maharashtra', district: 'Mumbai', village: 'Dadar', extra: 'Municipal General Hospital | High Volume' },
+      { lat: 28.5672, lng: 77.2100, name: 'AIIMS New Delhi', state: 'Delhi', district: 'New Delhi', village: 'Chanakyapuri', extra: 'Premier Medical Institute | National Priority' },
+      { lat: 28.5630, lng: 77.2104, name: 'Safdarjung Hospital', state: 'Delhi', district: 'New Delhi', village: 'Chanakyapuri', extra: 'Massive Public Hospital | Burns Unit' },
+      { lat: 28.6139, lng: 77.2090, name: 'CP Metro Emergency Post', state: 'Delhi', district: 'New Delhi', village: 'Connaught Place', extra: 'National Command Link' },
+      { lat: 28.4595, lng: 77.0266, name: 'Medanta - The Medicity', state: 'Haryana', district: 'Gurugram', village: 'Sector 45', extra: 'Modern Multispecialty | Global Standards' },
+      { lat: 28.5244, lng: 77.1855, name: 'Max Super Specialty Saket', state: 'Delhi', district: 'South Delhi', village: 'Saket', extra: 'Intensive Care Leader' },
+      { lat: 12.9392, lng: 77.5905, name: 'NIMHANS Bangalore', state: 'Karnataka', district: 'Bangalore', village: 'Jayanagar', extra: 'Mental Health & Neuroscience | Specialized' },
+      { lat: 12.9226, lng: 77.6214, name: 'St. Johns Medical College', state: 'Karnataka', district: 'Bangalore', village: 'Koramangala', extra: 'High Quality Public Care' },
+      { lat: 12.9784, lng: 77.6408, name: 'Indiranagar Tech Shelter', state: 'Karnataka', district: 'Bangalore', village: 'Indiranagar', extra: 'Backup Power: Solar | High Speed Link' },
+      { lat: 12.9467, lng: 77.6476, name: 'Manipal Hospital (Old Airport Rd)', state: 'Karnataka', district: 'Bangalore', village: 'Whitefield', extra: 'Leading Private Care' },
+      { lat: 17.4123, lng: 78.4324, name: 'Nizam Institute (NIMS)', state: 'Telangana', district: 'Hyderabad', village: 'Banjara Hills', extra: 'State Premier Institute | Tertiary Care' },
+      { lat: 17.4436, lng: 78.3489, name: 'AIG Hospitals', state: 'Telangana', district: 'Hyderabad', village: 'Gachibowli', extra: 'Gastroenterology Focus | Advanced' },
+      { lat: 17.4399, lng: 78.4482, name: 'Apollo Jubilee Hills', state: 'Telangana', district: 'Hyderabad', village: 'Banjara Hills', extra: 'Flagship Hospital | Multi-Org Transplant' },
+      { lat: 22.5401, lng: 88.3516, name: 'SSKM Hospital Kolkata', state: 'West Bengal', district: 'Kolkata', village: 'Park Street', extra: 'Academic Medical Center | Premier Public' },
+      { lat: 22.5726, lng: 88.3639, name: 'Kolkata Central Hub', state: 'West Bengal', district: 'Kolkata', village: 'Park Street', extra: 'Heritage Building Shelter' },
+      { lat: 22.4932, lng: 88.3752, name: 'Peerless Hospital', state: 'West Bengal', district: 'Kolkata', village: 'Gariahat', extra: 'Modern Cardiac & Ortho' },
+      { lat: 25.5941, lng: 85.1376, name: 'Patna Medical College (PMCH)', state: 'Bihar', district: 'Patna', village: 'Boring Road', extra: 'Largest in Bihar | Emergency HQ' },
+      { lat: 25.6192, lng: 85.1158, name: 'AIIMS Patna', state: 'Bihar', district: 'Patna', village: 'Danapur', extra: 'Central Govt Institute | High Quality' },
+      { lat: 26.8467, lng: 80.9462, name: 'KGMU Lucknow', state: 'Uttar Pradesh', district: 'Lucknow', village: 'Hazratganj', extra: 'Medical University | King George Unit' },
+      { lat: 25.3176, lng: 82.9739, name: 'BHU Trauma Centre Varanasi', state: 'Uttar Pradesh', district: 'Varanasi', village: 'Lanka', extra: 'National Trauma Link | BHU' },
+      { lat: 23.0225, lng: 72.5714, name: 'Civil Hospital Ahmedabad', state: 'Gujarat', district: 'Ahmedabad', village: 'Satellite', extra: 'Asia Largest Civil Hospital' },
+      { lat: 10.0261, lng: 76.3086, name: 'Amrita Hospital Kochi', state: 'Kerala', district: 'Kochi', village: 'Edappally', extra: 'Advanced Research | High End Care' },
+      { lat: 8.5241, lng: 76.9366, name: 'SCTIMST Trivandrum', state: 'Kerala', district: 'Thiruvananthapuram', village: 'Pattom', extra: 'Cardiac & Neuro National Institute' }
+    ];
+
+    // ===============================================
+    //  COMMAND CENTER SYNC ENGINE
+    // ===============================================
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'nfms_alert_level') {
+        const code = parseInt(e.newValue || '0');
+        updateFromGovLevel(code);
+      }
+      if (e.key === 'nfms_broadcast_sync') {
+        loadGovBroadcasts();
+      }
+      if (e.key === 'nfms_support_reply_sync') {
+        loadSupportReplies();
+        showToast('📩 New reply from Customer Care', 'success');
+      }
+    });
+
+    function updateFromGovLevel(code) {
+      // Mapping levels to statuses
+      const statuses = ['normal', 'watch', 'alert', 'danger', 'critical'];
+      const status = statuses[code] || 'normal';
+
+      // Update water level simulation to match the approximate range
+      const mockLevels = [2.4, 3.5, 4.8, 5.9, 7.2];
+      governmentData.waterLevel = mockLevels[code] || 2.4;
+      governmentData.status = status;
+      governmentData.code = code;
+      governmentData.lastUpdate = new Date().toISOString();
+
+      updateUIFromGovernment();
+      showToast(`⚠️ Command Center Status: ${status.toUpperCase()}`, 'info');
+    }
+
+    function loadGovBroadcasts() {
+      const broadcasts = JSON.parse(localStorage.getItem('nfms_broadcasts') || '[]');
+      if (broadcasts.length === 0) return;
+
+      // Convert to local format and unshift to alerts
+      const newAlerts = broadcasts.map(b => ({
+        type: b.type === 'official' ? 'road' : 'evac',
+        title: '📢 OFFICIAL BROADCAST',
+        message: b.text,
+        time: b.time
+      }));
+
+      governmentData.alerts = [...newAlerts, ...governmentData.alerts].slice(0, 10);
+      updateBroadcasts();
+    }
+
+    // Initialize on load
+    window.addEventListener('load', () => {
+      const savedLevel = localStorage.getItem('nfms_alert_level');
+      if (savedLevel) updateFromGovLevel(parseInt(savedLevel));
+      loadGovBroadcasts();
+      loadSupportReplies();
+    });
+
+    // ===============================================
+    //  CUSTOMER CARE ENGINE
+    // ===============================================
+    function sendSupportMessage() {
+      const subject = document.getElementById('supportSubject').value;
+      const message = document.getElementById('supportMessage').value;
+
+      if (!message.trim()) {
+        showToast('Please enter a message', 'warning');
+        return;
+      }
+
+      const newMsg = {
+        id: Date.now(),
+        subject: subject,
+        message: message,
+        time: new Date().toLocaleTimeString(),
+        status: 'Unread'
+      };
+
+      const messages = JSON.parse(localStorage.getItem('nfms_support_messages') || '[]');
+      messages.unshift(newMsg);
+      localStorage.setItem('nfms_support_messages', JSON.stringify(messages.slice(0, 50)));
+      localStorage.setItem('nfms_support_sync', Date.now());
+
+      document.getElementById('supportMessage').value = '';
+      showToast('✅ Message sent to Customer Care!', 'success');
+    }
+
+    function loadSupportReplies() {
+      const replies = JSON.parse(localStorage.getItem('nfms_support_replies') || '[]');
+      const container = document.getElementById('supportRepliesList');
+      if (!container) return;
+
+      if (replies.length === 0) {
+        container.innerHTML = `
+          <div style="padding: 30px; text-align: center; color: var(--gray-500);">
+            <i class="fas fa-envelope-open" style="font-size: 32px; margin-bottom: 12px; opacity: 0.3;"></i>
+            <p>No messages from authorities yet</p>
+          </div>`;
+        return;
+      }
+
+      let html = '';
+      replies.forEach(r => {
+        html += `
+          <div class="feed-item" style="border-left: 4px solid var(--primary);">
+            <div class="feed-icon"><i class="fas fa-user-shield"></i></div>
+            <div class="feed-content">
+              <div class="feed-header">
+                <span class="feed-location">ADMIN REPLY: ${r.subject.toUpperCase()}</span>
+                <span class="feed-time">${r.time}</span>
+              </div>
+              <div style="font-size: 14px; color: var(--gray-700); line-height: 1.5;">${r.reply}</div>
+              <div style="font-size: 11px; color: var(--gray-400); margin-top: 6px; font-style: italic;">
+                Ref Msg: "${r.originalMsg.substring(0, 30)}${r.originalMsg.length > 30 ? '...' : ''}"
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    // Translations
+    const translations = {
+      en: {
+        banner: {
+          normal: 'NORMAL: No immediate flood threat. Stay alert.',
+          watch: '⚠️ FLOOD WATCH: Water levels rising. Monitor updates.',
+          alert: '⚡ FLOOD ALERT: Warning threshold reached. Prepare.',
+          danger: '🚨 DANGER: Prepare for evacuation. Follow instructions.',
+          critical: '🚨🚨 CRITICAL: EVACUATE IMMEDIATELY! Call 112 now!'
+        },
+        status: ['NORMAL', 'WATCH', 'ALERT', 'DANGER', 'CRITICAL']
+      },
+      hi: {
+        banner: {
+          normal: 'सामान्य: कोई तत्काल बाढ़ खतरा नहीं। सतर्क रहें।',
+          watch: '⚠️ बाढ़ निगरानी: जल स्तर बढ़ रहा है। अपडेट देखें।',
+          alert: '⚡ बाढ़ चेतावनी: सीमा पार। तैयार रहें।',
+          danger: '🚨 खतरा: निकासी की तैयारी करें। निर्देश मानें।',
+          critical: '🚨🚨 गंभीर: तुरंत खाली करें! 112 पर कॉल करें!'
+        },
+        status: ['सामान्य', 'निगरानी', 'चेतावनी', 'खतरा', 'गंभीर']
+      },
+      ta: {
+        banner: {
+          normal: 'இயல்பு: உடனடி வெள்ள அச்சுறுத்தல் இல்லை. விழிப்புடன் இருங்கள்.',
+          watch: '⚠️ வெள்ள கண்காணிப்பு: நீர் மட்டம் உயர்கிறது. புதுப்பிப்புகளைப் பார்க்கவும்.',
+          alert: '⚡ வெள்ள எச்சரிக்கை: எச்சரிக்கை அளவை எட்டியது. தயாராகுங்கள்.',
+          danger: '🚨 ஆபத்து: வெளியேற்ற தயாராகுங்கள். அறிவுறுத்தல்களைப் பின்பற்றவும்.',
+          critical: '🚨🚨 மிகவும் ஆபத்தானது: உடனடியாக வெளியேறுங்கள்! 112 ஐ அழைக்கவும்!'
+        },
+        status: ['இயல்பு', 'கண்காணிப்பு', 'எச்சரிக்கை', 'ஆபத்து', 'மிகவும் ஆபத்தானது']
+      }
+    };
+
+    // ===============================================
+    // CONNECTION TO GOVERNMENT PORTAL (SIMULATED)
+    // ===============================================
+
+    // Simulate receiving data from NFMS Pro government system
+    function fetchGovernmentData() {
+      // In real implementation, this would be an API call to the government system
+      // For hackathon, we simulate the connection
+
+      // Simulate changing water levels and status based on time
+      const hour = new Date().getHours();
+      const minute = new Date().getMinutes();
+
+      // Create realistic fluctuations
+      let baseLevel = 2.4; // meters
+      let code = 0;
+
+      // Simulate tide/rainfall patterns
+      if (hour >= 18 || hour <= 5) {
+        // Night time - higher risk simulation
+        baseLevel = 2.8 + Math.sin(minute / 10) * 0.2;
+      } else {
+        baseLevel = 2.2 + Math.cos(hour / 3) * 0.3;
+      }
+
+      // Determine status code based on water level (cm)
+      const levelCm = baseLevel * 100;
+      if (levelCm > 700) code = 4;
+      else if (levelCm > 500) code = 3;
+      else if (levelCm > 300) code = 2;
+      else if (levelCm > 150) code = 1;
+      else code = 0;
+
+      const statuses = ['normal', 'watch', 'alert', 'danger', 'critical'];
+      const status = statuses[code];
+
+      // Generate alerts based on status
+      const alerts = generateAlerts(status, baseLevel);
+
+      governmentData = {
+        status: status,
+        waterLevel: parseFloat(baseLevel.toFixed(1)),
+        waterLevelCm: Math.round(levelCm),
+        code: code,
+        lastUpdate: new Date().toISOString(),
+        alerts: alerts,
+        shelters: getSheltersForZone(currentZone)
+      };
+
+      // Update UI with government data
+      updateUIFromGovernment();
+
+      console.log('📡 Received data from NFMS Pro Government System:', governmentData);
+    }
+
+    // Generate official alerts based on government data
+    function generateAlerts(status, level) {
+      const alerts = [];
+      const now = new Date();
+
+      if (status === 'critical' || status === 'danger') {
+        alerts.push({
+          type: 'evac',
+          title: '🚨 EVACUATION ORDER: Zone A, B, C',
+          message: 'Immediate evacuation required. Proceed to designated shelters.',
+          time: new Date(now - 5 * 60000).toLocaleTimeString()
+        });
+      }
+
+      if (status === 'alert' || status === 'danger') {
+        alerts.push({
+          type: 'shelter',
+          title: '🏕️ New Shelters Opened',
+          message: 'Additional shelters opened at Velachery Government School and Adyar Community Hall.',
+          time: new Date(now - 15 * 60000).toLocaleTimeString()
+        });
+      }
+
+      alerts.push({
+        type: 'road',
+        title: '🚧 Road Closures',
+        message: 'OMR from Madhya Kailash to Siruseri closed due to waterlogging.',
+        time: new Date(now - 32 * 60000).toLocaleTimeString()
+      });
+
+      alerts.push({
+        type: 'general',
+        title: `🌊 Water Level Update`,
+        message: `Current water level at ${level.toFixed(1)}m. ${status === 'normal' ? 'Within safe limits.' : 'Monitoring closely.'}`,
+        time: new Date(now - 2 * 60000).toLocaleTimeString()
+      });
+
+      return alerts;
+    }
+
+    // Get shelters for selected zone
+    function getSheltersForZone(zone) {
+      const shelters = {
+        adyar: [
+          { name: 'Adyar Community Hall', capacity: 350, occupied: 210, distance: '0.8 km' },
+          { name: 'Adyar Government School', capacity: 500, occupied: 380, distance: '1.2 km' }
+        ],
+        velachery: [
+          { name: 'Velachery Govt School', capacity: 600, occupied: 520, distance: '0.5 km' },
+          { name: 'Velachery Community Center', capacity: 300, occupied: 180, distance: '1.1 km' }
+        ],
+        't-nagar': [
+          { name: 'T Nagar Town Hall', capacity: 800, occupied: 350, distance: '0.6 km' }
+        ],
+        madipakkam: [
+          { name: 'Madipakkam Community Hall', capacity: 400, occupied: 220, distance: '0.9 km' }
+        ],
+        guindy: [
+          { name: 'Guindy Engineering College', capacity: 1200, occupied: 540, distance: '1.5 km' }
+        ],
+        other: [
+          { name: 'Central Relief Camp - Saidapet', capacity: 2000, occupied: 1200, distance: '3.2 km' }
+        ]
+      };
+
+      return shelters[zone] || shelters.adyar;
+    }
+
+    // Update UI with government data
+    function updateUIFromGovernment() {
+      const status = governmentData.status;
+      const code = governmentData.code;
+      const level = governmentData.waterLevel;
+
+      // Update emergency banner
+      const banner = document.getElementById('emergencyBanner');
+      const bannerMsg = document.getElementById('bannerMessage');
+
+      banner.className = 'emergency-banner';
+      if (status !== 'normal') banner.classList.add(status);
+
+      const langData = translations[currentLang] || translations.en;
+      bannerMsg.textContent = langData.banner[status] || langData.banner.normal;
+
+      // Update status card
+      const statusCard = document.getElementById('statusCard');
+      statusCard.className = 'status-card';
+      if (status !== 'normal') statusCard.classList.add(status);
+
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = langData.status[code] || langData.status[0];
+      badge.className = `status-badge ${status}`;
+
+      document.getElementById('waterLevel').innerHTML = `${level} <small>m</small>`;
+
+      const time = new Date(governmentData.lastUpdate);
+      document.getElementById('updateTime').textContent = time.toLocaleTimeString();
+
+      // Update stats
+      document.getElementById('shelterCount').textContent = governmentData.shelters.length;
+      document.getElementById('evacCount').textContent = Math.floor(1200 + Math.random() * 500);
+      document.getElementById('rainfall').textContent = (15 + Math.random() * 20).toFixed(1);
+
+      // Update broadcasts
+      updateBroadcasts();
+
+      // Update community feed (mix of real reports and official)
+      updateCommunityFeed();
+
+      // Update shelter list
+      updateShelterList();
+
+      // Update contacts
+      updateContactsList();
+
+      // Trigger announcement for critical alerts (TTS)
+      if (code >= 3) {
+        speakAlert(`Alert! ${langData.status[code]} situation in your area. ${langData.banner[status]}`);
+      }
+    }
+
+    // Update official broadcasts
+    function updateBroadcasts() {
+      const container = document.getElementById('officialBroadcasts');
+      const alerts = governmentData.alerts;
+
+      let html = '';
+      alerts.slice(0, 3).forEach(alert => {
+        const tagClass = alert.type === 'evac' ? 'evac' : alert.type === 'shelter' ? 'shelter' : 'road';
+        const tagIcon = alert.type === 'evac' ? '🚨' : alert.type === 'shelter' ? '🏕️' : '🚧';
+
+        html += `
+          <div class="broadcast-item">
+            <div>
+              <span class="broadcast-tag ${tagClass}">${tagIcon} ${alert.type.toUpperCase()}</span>
+              <div class="broadcast-title">${alert.title}</div>
+              <div class="broadcast-content">${alert.message}</div>
+            </div>
+            <div class="broadcast-time">
+              <i class="far fa-clock"></i> ${alert.time}
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html || '<div style="padding: 20px; text-align: center; color: var(--gray-500);">No active alerts</div>';
+
+      // Also update all alerts page
+      const allAlerts = document.getElementById('allAlertsList');
+      if (allAlerts) {
+        let allHtml = '';
+        alerts.forEach(alert => {
+          const tagClass = alert.type === 'evac' ? 'evac' : alert.type === 'shelter' ? 'shelter' : 'road';
+          allHtml += `
+            <div class="broadcast-item">
+              <div style="flex:1">
+                <span class="broadcast-tag ${tagClass}">${alert.type.toUpperCase()}</span>
+                <div class="broadcast-title">${alert.title}</div>
+                <div class="broadcast-content">${alert.message}</div>
+              </div>
+              <div class="broadcast-time">
+                <i class="far fa-clock"></i> ${alert.time}
+              </div>
+            </div>
+          `;
+        });
+        allAlerts.innerHTML = allHtml || '<div style="padding: 20px; text-align: center;">No alerts</div>';
+      }
+    }
+
+    // Community reports storage
+    let communityReports = [
+      {
+        location: 'Velachery Main Road',
+        type: 'water',
+        description: 'Water logging near bus stop, about 1 feet deep',
+        urgent: false,
+        time: new Date(Date.now() - 15 * 60000),
+        icon: '💧'
+      },
+      {
+        location: 'Adyar Signal',
+        type: 'road',
+        description: 'Traffic signal not working, road blocked due to water',
+        urgent: true,
+        time: new Date(Date.now() - 32 * 60000),
+        icon: '🚧'
+      },
+      {
+        location: 'Gandhi Street, T Nagar',
+        type: 'power',
+        description: 'Power outage since 30 minutes',
+        urgent: false,
+        time: new Date(Date.now() - 47 * 60000),
+        icon: '⚡'
+      }
+    ];
+
+    function updateCommunityFeed() {
+      const container = document.getElementById('communityFeed');
+
+      let html = '';
+      communityReports.slice(0, 5).forEach(report => {
+        const timeDiff = Math.floor((Date.now() - report.time) / 60000);
+        const timeText = timeDiff < 1 ? 'Just now' : timeDiff < 60 ? `${timeDiff} min ago` : `${Math.floor(timeDiff / 60)}h ago`;
+
+        html += `
+          <div class="feed-item ${report.urgent ? 'urgent' : ''}">
+            <div class="feed-icon ${report.urgent ? 'urgent' : ''}">
+              <i class="fas ${report.icon || 'fa-map-pin'}"></i>
+            </div>
+            <div class="feed-content">
+              <div class="feed-header">
+                <span class="feed-location">${report.location}</span>
+                ${report.urgent ? '<span class="feed-badge urgent">URGENT</span>' : ''}
+              </div>
+              <div class="feed-desc">${report.description}</div>
+              <div class="feed-time"><i class="far fa-clock"></i> ${timeText}</div>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    // Submit new report
+    function submitReport() {
+      const location = document.getElementById('reportLocation').value;
+      const type = document.getElementById('reportType').value;
+      const desc = document.getElementById('reportDesc').value;
+      const urgent = document.getElementById('urgentReport').checked;
+
+      if (!location || !desc) {
+        showToast('Please fill in all fields', 'warning');
+        return;
+      }
+
+      const icons = {
+        water: 'fa-tint',
+        rescue: 'fa-life-ring',
+        road: 'fa-road',
+        power: 'fa-bolt',
+        other: 'fa-map-pin'
+      };
+
+      const newReport = {
+        location: location,
+        type: type,
+        description: desc,
+        urgent: urgent,
+        time: new Date(),
+        icon: icons[type] || 'fa-map-pin'
+      };
+
+      communityReports.unshift(newReport);
+      updateCommunityFeed();
+
+      // SYNC TO GOVERNMENT PORTAL
+      const reports = JSON.parse(localStorage.getItem('nfms_public_reports') || '[]');
+      reports.unshift({
+        location: location,
+        message: desc,
+        time: new Date().toLocaleTimeString(),
+        urgent: urgent,
+        phone: document.getElementById('reportPhone')?.value || 'PUBLIC'
+      });
+      localStorage.setItem('nfms_public_reports', JSON.stringify(reports.slice(0, 30)));
+      localStorage.setItem('nfms_public_report_sync', Date.now());
+
+      // Clear form
+      document.getElementById('reportDesc').value = '';
+      document.getElementById('urgentReport').checked = false;
+
+      showToast('✅ Report sent to authorities! Thank you for helping.', 'success');
+    }
+
+    // Update shelter list
+    function updateShelterList() {
+      const container = document.getElementById('shelterList');
+      if (!container) return;
+
+      let html = '';
+      governmentData.shelters.forEach(shelter => {
+        const percent = Math.round((shelter.occupied / shelter.capacity) * 100);
+        const icon = shelter.type === 'hospital' ? '🏥' : '🏕️';
+        html += `
+          <div class="broadcast-item">
+            <div style="flex:1">
+              <div class="broadcast-title">${icon} ${shelter.name}</div>
+              <div style="font-size: 13px; color: var(--gray-600); margin: 4px 0;">
+                <i class="fas fa-users"></i> ${shelter.occupied}/${shelter.capacity} occupied (${percent}%)
+              </div>
+              <div style="display: flex; gap: 16px; margin-top: 6px;">
+                <span><i class="fas fa-location-arrow" style="color: var(--primary);"></i> ${shelter.distance}</span>
+                <span><i class="fas fa-phone" style="color: var(--primary);"></i> Available</span>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html || '<div style="padding: 20px; text-align: center;">No facilities found matching your criteria</div>';
+    }
+
+    // Update contacts list
+    function updateContactsList() {
+      const container = document.getElementById('contactsList');
+      if (!container) return;
+
+      const contacts = [
+        { name: 'National Disaster Helpline', number: '1078', icon: 'fa-phone-alt' },
+        { name: 'Emergency Services (Police/Fire/Ambulance)', number: '112', icon: 'fa-shield-alt' },
+        { name: 'Ambulance Service', number: '108', icon: 'fa-ambulance' },
+        { name: 'Flood Control Room', number: '1070', icon: 'fa-water' },
+        { name: 'State Emergency', number: '044-28593990', icon: 'fa-building' },
+        { name: 'Power Failure Helpline', number: '1912', icon: 'fa-bolt' }
+      ];
+
+      let html = '';
+      contacts.forEach(contact => {
+        html += `
+          <div class="contact-item">
+            <div class="contact-header" onclick="toggleContact(this)">
+              <div class="contact-icon"><i class="fas ${contact.icon}"></i></div>
+              <div class="contact-info">
+                <div class="contact-name">${contact.name}</div>
+                <div class="contact-number">${contact.number}</div>
+              </div>
+              <i class="fas fa-chevron-down" style="color: var(--gray-400);"></i>
+            </div>
+            <div style="display: none; padding: 0 16px 16px 68px;">
+              <a href="tel:${contact.number}" style="background: var(--primary); color: white; padding: 8px 16px; border-radius: 30px; text-decoration: none; display: inline-block; font-size: 14px;">
+                <i class="fas fa-phone-alt"></i> Call Now
+              </a>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function toggleContact(header) {
+      const content = header.nextElementSibling;
+      const icon = header.querySelector('.fa-chevron-down');
+
+      if (content.style.display === 'none') {
+        content.style.display = 'block';
+        icon.style.transform = 'rotate(180deg)';
+      } else {
+        content.style.display = 'none';
+        icon.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    // ===============================================
+    // MAP FUNCTIONALITY
+    // ===============================================
+    let map;
+    let userMarker;
+    let publicMarkers = [];
+
+    function initMap() {
+      map = L.map('public-map').setView([12.8699, 80.2184], 13);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: 'OpenStreetMap'
+      }).addTo(map);
+
+      // Populate State Select
+      const stateSel = document.getElementById('state-select');
+      if (stateSel) {
+        stateSel.innerHTML = '<option value="">All States</option>' +
+          Object.keys(GEODATA).map(st => `<option value="${st}">${st}</option>`).join('');
+      }
+
+      // Get user location
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+
+            if (userMarker) map.removeLayer(userMarker);
+
+            userMarker = L.marker([lat, lng], {
+              icon: L.divIcon({
+                html: '<div style="width: 20px; height: 20px; background: #0066cc; border: 3px solid white; border-radius: 50%; box-shadow: 0 0 20px #0066cc;"></div>',
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+              })
+            }).addTo(map).bindPopup('Your Location');
+
+            map.setView([lat, lng], 13);
+          },
+          () => {
+            console.log('Using default location');
+          }
+        );
+      }
+
+      // Add markers
+      updatePublicMarkers(true); // Initial load, skip fit bounds to keep Chennai center
+    }
+
+    function onStateChange() {
+      const st = document.getElementById('state-select').value;
+      const ds = document.getElementById('district-select');
+      ds.innerHTML = '<option value="">All Districts</option>';
+      if (st) {
+        ds.innerHTML += Object.keys(GEODATA[st]).map(d => `<option value="${d}">${d}</option>`).join('');
+      }
+      updatePublicMarkers();
+    }
+
+    function updatePublicMarkers(skipFit = false) {
+      if (!map) return;
+      const st = document.getElementById('state-select').value;
+      const d = document.getElementById('district-select').value;
+      const v = document.getElementById('zoneSelect').value;
+
+      // Clear existing markers
+      publicMarkers.forEach(m => map.removeLayer(m));
+      publicMarkers = [];
+
+      const filtered = HOSPITALS_DATA.filter(h => {
+        const matchesLocation = (!st || h.state === st) && (!d || h.district === d);
+        // If state/district are not selected, we can also filter by village (zone)
+        const matchesVillage = (!v || v === 'other' || h.village.toLowerCase() === v.toLowerCase());
+
+        if (st || d) return matchesLocation;
+        return matchesVillage;
+      });
+
+      // Update governmentData.shelters for the list view
+      governmentData.shelters = filtered.map(h => ({
+        name: h.name,
+        capacity: 500, // Mock
+        occupied: Math.floor(Math.random() * 400), // Mock
+        distance: 'Nearby', // Mock
+        type: h.name.toLowerCase().includes('hospital') ? 'hospital' : 'shelter'
+      }));
+      updateShelterList();
+
+      filtered.forEach(shelter => {
+        const isHospital = shelter.name.toLowerCase().includes('hospital') || shelter.name.toLowerCase().includes('clinic') || shelter.name.toLowerCase().includes('medical');
+        const color = isHospital ? '#ef4444' : '#10b981';
+        const icon = isHospital ? '🏥' : '🏕️';
+
+        const m = L.marker([shelter.lat, shelter.lng], {
+          icon: L.divIcon({
+            html: `<div style="width: 16px; height: 16px; background: ${color}; border: 2px solid white; border-radius: 50%; display:flex; align-items:center; justify-content:center; font-size:10px">${icon}</div>`,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+          })
+        }).addTo(map).bindPopup(`<b>${icon} ${shelter.name}</b><br>${shelter.village}, ${shelter.district}<br><small>${shelter.extra}</small>`);
+        publicMarkers.push(m);
+      });
+
+      if (!skipFit && filtered.length > 0) {
+        const bounds = L.latLngBounds(filtered.map(h => [h.lat, h.lng]));
+        map.fitBounds(bounds, { padding: [20, 20] });
+      }
+    }
+
+
+    function findNearestShelter() {
+      if (!map) return;
+
+      showToast('🔍 Finding nearest shelter...', 'info');
+
+      if (userMarker) {
+        const latLng = userMarker.getLatLng();
+        map.setView(latLng, 15);
+
+        // Simulate finding nearest
+        setTimeout(() => {
+          showToast('✅ Nearest shelter: Velachery Govt School (0.8 km)', 'success');
+        }, 1000);
+      }
+    }
+
+    // ===============================================
+    // CHATBOT
+    // ===============================================
+
+    function toggleChat() {
+      const chat = document.getElementById('chatWindow');
+      chat.classList.toggle('open');
+      document.getElementById('chatNotif').style.display = 'none';
+    }
+
+    function chatAsk(topic) {
+      const chat = document.getElementById('chatWindow');
+      if (!chat.classList.contains('open')) {
+        chat.classList.add('open');
+        document.getElementById('chatNotif').style.display = 'none';
+      }
+
+      addMessage('user', getQuestionText(topic));
+
+      setTimeout(() => {
+        addMessage('bot', getAnswerText(topic));
+      }, 800);
+    }
+
+    function getQuestionText(topic) {
+      const questions = {
+        shelter: 'Where is the nearest shelter?',
+        evacuate: 'Do I need to evacuate?',
+        safety: 'What are flood safety tips?',
+        contacts: 'Show emergency contacts'
+      };
+      return questions[topic] || topic;
+    }
+
+    function getAnswerText(topic) {
+      const answers = {
+        shelter: `🏕️ Based on your zone, the nearest shelter is ${governmentData.shelters[0]?.name || 'Adyar Community Hall'}. It's about ${governmentData.shelters[0]?.distance || '0.8 km'} away with ${governmentData.shelters[0]?.capacity - governmentData.shelters[0]?.occupied || 140} beds available.`,
+        evacuate: governmentData.code >= 3
+          ? '🚨 YES, evacuation is recommended in your area. Please proceed to the nearest shelter immediately.'
+          : 'ℹ️ No immediate evacuation order for your zone, but stay alert and monitor updates.',
+        safety: `🛡️ Flood Safety Rules:\n• Move to higher ground\n• Don't walk/drive through floodwater\n• Keep emergency kit ready\n• Follow official instructions\n• Help others if safe`,
+        contacts: `📞 Emergency Contacts:\nNDRF: 1078\nEmergency: 112\nAmbulance: 108\nFlood Control: 1070`
+      };
+      return answers[topic] || 'I didn\'t understand. Please use the quick buttons.';
+    }
+
+    function addMessage(sender, text) {
+      const container = document.getElementById('chatMessages');
+      const msg = document.createElement('div');
+      msg.className = `message ${sender}`;
+      msg.innerHTML = `<div class="message-content">${text}</div>`;
+      container.appendChild(msg);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function sendChat() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage('user', text);
+      input.value = '';
+
+      setTimeout(() => {
+        let response = 'I understand you need help. Please use the quick buttons for specific information.';
+        if (text.toLowerCase().includes('shelter')) response = getAnswerText('shelter');
+        else if (text.toLowerCase().includes('evacuat')) response = getAnswerText('evacuate');
+        else if (text.toLowerCase().includes('safety')) response = getAnswerText('safety');
+        else if (text.toLowerCase().includes('contact') || text.toLowerCase().includes('number')) response = getAnswerText('contacts');
+
+        addMessage('bot', response);
+      }, 1000);
+    }
+
+    // ===============================================
+    // EMERGENCY FUNCTIONS
+    // ===============================================
+
+    function callEmergency() {
+      document.getElementById('emergencyNumber').textContent = '112';
+      document.getElementById('emergencyModal').classList.add('open');
+
+      // Trigger panic signal to Government Dashboard via shared state
+      const panicSignal = {
+        time: new Date().toLocaleTimeString(),
+        location: currentZone.toUpperCase(),
+        phone: '9876543210' // Mock user phone
+      };
+      localStorage.setItem('nfms_panic_signal', JSON.stringify(panicSignal));
+      // Reset after tiny delay to allow multiple signals if needed
+      setTimeout(() => localStorage.removeItem('nfms_panic_signal'), 500);
+    }
+
+    function makeCall() {
+      const num = document.getElementById('emergencyNumber').textContent;
+      window.location.href = `tel:${num}`;
+      closeModal();
+    }
+
+    function closeModal() {
+      document.getElementById('emergencyModal').classList.remove('open');
+    }
+
+    function simulatePhoto() {
+      showToast('📸 Camera would open here (simulated)', 'info');
+    }
+
+    // ===============================================
+    // UTILITY FUNCTIONS
+    // ===============================================
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+
+      const bgColor = type === 'success' ? '#10b981' : type === 'warning' ? '#f59e0b' : type === 'error' ? '#dc2626' : '#1f2937';
+      toast.style.background = bgColor;
+      toast.textContent = message;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+
+    function showPage(page, el) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(`page-${page}`).classList.add('active');
+
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      if (el) el.classList.add('active');
+      else if (window.event && window.event.currentTarget) window.event.currentTarget.classList.add('active');
+
+      if (page === 'map' && !map) {
+        setTimeout(initMap, 100);
+      }
+    }
+
+    function updateZoneStatus() {
+      currentZone = document.getElementById('zoneSelect').value;
+      governmentData.shelters = getSheltersForZone(currentZone);
+      updateShelterList();
+      if (map) updatePublicMarkers();
+      showToast(`Zone updated to ${currentZone}`, 'success');
+    }
+
+    function speakAlert(message) {
+      if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(message);
+        utterance.lang = currentLang === 'hi' ? 'hi-IN' : currentLang === 'ta' ? 'ta-IN' : 'en-IN';
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    // ===============================================
+    // INITIALIZATION & POLLING
+    // ===============================================
+
+    window.addEventListener('load', () => {
+      // Initial direct check
+      loadGovBroadcasts();
+
+      // Initialize contacts
+      updateContactsList();
+
+      // Language selector
+      document.getElementById('langSelector').addEventListener('change', (e) => {
+        currentLang = e.target.value;
+        updateUIFromGovernment();
+        showToast(`Language changed to ${e.target.options[e.target.selectedIndex].text}`, 'success');
+      });
+
+      // Initial map init (will be called when map page opens)
+    });
+
+    // Make functions global
+    window.showPage = showPage;
+    window.callEmergency = callEmergency;
+    window.makeCall = makeCall;
+    window.closeModal = closeModal;
+    window.submitReport = submitReport;
+    window.simulatePhoto = simulatePhoto;
+    window.toggleChat = toggleChat;
+    window.sendChat = sendChat;
+    window.chatAsk = chatAsk;
+    window.updateZoneStatus = updateZoneStatus;
+    window.findNearestShelter = findNearestShelter;
+    window.toggleContact = toggleContact;
+    window.sendSupportMessage = sendSupportMessage;
+  </script>
+</body>
+
+</html>

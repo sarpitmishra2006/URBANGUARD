@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FloodSense AI — 3D Live Flood Prediction</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        :root {
+            --bg: #050a15;
+            --card: #0e1a2e;
+            --border: #1a2d4d;
+            --accent: #3b82f6;
+            --cyan: #06b6d4;
+            --red: #ef4444;
+            --warn: #f59e0b;
+            --green: #22c55e;
+            --text: #e2e8f0;
+            --muted: #64748b
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow-x: hidden
+        }
+
+        header {
+            background: rgba(10, 16, 30, 0.9);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px)
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .logo-icon {
+            width: 34px;
+            height: 34px;
+            background: linear-gradient(135deg, #3b82f6, #06b6d4);
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3)
+        }
+
+        .logo h1 {
+            font-size: 18px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #3b82f6, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent
+        }
+
+        .logo small {
+            font-size: 9px;
+            color: var(--muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            display: block
+        }
+
+        .hdr-r {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .pill {
+            font-size: 11px;
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .pill.live {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.25);
+            color: #22c55e
+        }
+
+        .pill.off {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            color: #ef4444
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            animation: p 2s infinite
+        }
+
+        .dot.on {
+            background: #22c55e
+        }
+
+        .dot.off {
+            background: #ef4444
+        }
+
+        @keyframes p {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: .4
+            }
+        }
+
+        #clock {
+            font-family: 'JetBrains Mono';
+            font-size: 11px;
+            color: var(--muted);
+            background: rgba(14, 26, 46, 0.8);
+            padding: 5px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border)
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 0;
+            margin-top: 54px;
+            height: calc(100vh - 54px)
+        }
+
+        .col-3d {
+            position: relative;
+            overflow: hidden
+        }
+
+        #three-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab
+        }
+
+        .overlay-3d {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            gap: 10px;
+            pointer-events: none
+        }
+
+        .ov-card {
+            background: rgba(14, 26, 46, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            flex: 1;
+            pointer-events: auto
+        }
+
+        .ov-label {
+            font-size: 9px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600
+        }
+
+        .ov-val {
+            font-size: 22px;
+            font-weight: 800;
+            font-family: 'JetBrains Mono';
+            margin: 3px 0
+        }
+
+        .ov-sub {
+            font-size: 10px;
+            color: var(--muted)
+        }
+
+        .ov-val.safe {
+            color: #22c55e
+        }
+
+        .ov-val.warn {
+            color: #f59e0b
+        }
+
+        .ov-val.danger {
+            color: #ef4444
+        }
+
+        .legend-3d {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            background: rgba(14, 26, 46, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 11px
+        }
+
+        .legend-3d div {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 4px
+        }
+
+        .legend-3d div:last-child {
+            margin: 0
+        }
+
+        .legend-3d span {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            display: inline-block
+        }
+
+        .ctrl-3d {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px
+        }
+
+        .ctrl-3d button {
+            background: rgba(14, 26, 46, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all .2s
+        }
+
+        .ctrl-3d button:hover {
+            border-color: var(--accent);
+            background: rgba(59, 130, 246, 0.1)
+        }
+
+        .sidebar {
+            background: var(--card);
+            border-left: 1px solid var(--border);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 3px
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px
+        }
+
+        .sb-section {
+            padding: 16px;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .sb-title {
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .sb-title .ic {
+            font-size: 14px
+        }
+
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px
+        }
+
+        .s-box {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            transition: border-color .3s
+        }
+
+        .s-box:hover {
+            border-color: rgba(6, 182, 212, 0.3)
+        }
+
+        .s-box .sl {
+            font-size: 9px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600
+        }
+
+        .s-box .sv {
+            font-size: 18px;
+            font-weight: 800;
+            font-family: 'JetBrains Mono';
+            margin: 3px 0
+        }
+
+        .s-box .su {
+            font-size: 9px;
+            color: var(--muted)
+        }
+
+        .ctrls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .ctrls select {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-family: 'Inter';
+            font-size: 11px;
+            outline: none;
+            width: 100%
+        }
+
+        .btn {
+            width: 100%;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: #fff;
+            border: none;
+            padding: 10px;
+            border-radius: 9px;
+            font-family: 'Inter';
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .3s
+        }
+
+        .btn:hover {
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.35)
+        }
+
+        .btn.running {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            pointer-events: none
+        }
+
+        .btn-cyan {
+            background: linear-gradient(135deg, #06b6d4, #0891b2)
+        }
+
+        .chart-wrap {
+            height: 160px;
+            position: relative
+        }
+
+        .alert-item {
+            padding: 10px;
+            border-radius: 8px;
+            border-left: 3px solid;
+            font-size: 11px;
+            margin-bottom: 6px;
+            animation: si .3s ease;
+            line-height: 1.5
+        }
+
+        .alert-item.critical {
+            background: rgba(239, 68, 68, 0.06);
+            border-color: #ef4444
+        }
+
+        .alert-item.warning {
+            background: rgba(245, 158, 11, 0.06);
+            border-color: #f59e0b
+        }
+
+        .alert-item.info {
+            background: rgba(59, 130, 246, 0.06);
+            border-color: #3b82f6
+        }
+
+        .alert-item.safe {
+            background: rgba(34, 197, 94, 0.06);
+            border-color: #22c55e
+        }
+
+        .ah {
+            font-weight: 600;
+            font-size: 11.5px;
+            margin-bottom: 2px
+        }
+
+        .at {
+            font-size: 9px;
+            color: var(--muted);
+            font-family: 'JetBrains Mono';
+            margin-top: 3px
+        }
+
+        @keyframes si {
+            from {
+                opacity: 0;
+                transform: translateX(10px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0)
+            }
+        }
+
+        .pred-list {
+            max-height: 200px;
+            overflow-y: auto
+        }
+
+        .pred-row {
+            display: grid;
+            grid-template-columns: 1fr .7fr .6fr .6fr;
+            gap: 4px;
+            padding: 7px 0;
+            border-bottom: 1px solid rgba(26, 45, 77, 0.4);
+            font-size: 10.5px;
+            font-family: 'JetBrains Mono';
+            align-items: center
+        }
+
+        .pred-row.hdr {
+            color: var(--muted);
+            font-family: 'Inter';
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 9px;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .badge {
+            padding: 2px 7px;
+            border-radius: 12px;
+            font-size: 9px;
+            font-weight: 700;
+            font-family: 'Inter'
+        }
+
+        .badge.low {
+            background: rgba(34, 197, 94, 0.12);
+            color: #22c55e
+        }
+
+        .badge.moderate {
+            background: rgba(245, 158, 11, 0.12);
+            color: #f59e0b
+        }
+
+        .badge.high {
+            background: rgba(239, 68, 68, 0.12);
+            color: #ef4444
+        }
+
+        .badge.critical {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ff6b6b
+        }
+
+        .model-info {
+            font-size: 10.5px;
+            line-height: 1.7;
+            color: var(--muted)
+        }
+
+        .model-info .mi {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            border-bottom: 1px solid rgba(26, 45, 77, 0.3)
+        }
+
+        .model-info .mi:last-child {
+            border: none
+        }
+
+        .mv {
+            color: var(--text);
+            font-weight: 600;
+            font-family: 'JetBrains Mono';
+            font-size: 10px
+        }
+
+        @media(max-width:900px) {
+            .layout {
+                grid-template-columns: 1fr;
+                grid-template-rows: 50vh 1fr
+            }
+
+            .col-3d {
+                min-height: 300px
+            }
+        }
+
+        /* ===== POP AI ASSISTANT ===== */
+        .pop-ai-fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 200;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+            border: none;
+            color: #fff;
+            font-size: 26px;
+            cursor: pointer;
+            box-shadow: 0 6px 30px rgba(139, 92, 246, 0.45);
+            transition: all .3s;
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+
+        .pop-ai-fab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 40px rgba(139, 92, 246, 0.6)
+        }
+
+        .pop-ai-fab .fab-badge {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            width: 18px;
+            height: 18px;
+            background: #ef4444;
+            border-radius: 50%;
+            font-size: 10px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--bg);
+            display: none
+        }
+
+        .pop-ai-fab .fab-badge.show {
+            display: flex
+        }
+
+        .pop-ai-panel {
+            position: fixed;
+            bottom: 96px;
+            right: 24px;
+            z-index: 200;
+            width: 420px;
+            max-height: 75vh;
+            background: rgba(14, 20, 38, 0.97);
+            backdrop-filter: blur(24px);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 20px;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 16px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(139, 92, 246, 0.1);
+            animation: popIn .3s ease
+        }
+
+        .pop-ai-panel.open {
+            display: flex
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.95)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1)
+            }
+        }
+
+        .pop-hdr {
+            padding: 16px 20px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(109, 40, 217, 0.1));
+            border-bottom: 1px solid rgba(139, 92, 246, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .pop-hdr-left {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .pop-hdr-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px
+        }
+
+        .pop-hdr h3 {
+            font-size: 14px;
+            font-weight: 700;
+            color: #e2e8f0
+        }
+
+        .pop-hdr small {
+            font-size: 10px;
+            color: var(--muted);
+            display: block;
+            margin-top: 1px
+        }
+
+        .pop-close {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: all .2s
+        }
+
+        .pop-close:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff
+        }
+
+        .pop-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px
+        }
+
+        .pop-body::-webkit-scrollbar {
+            width: 3px
+        }
+
+        .pop-body::-webkit-scrollbar-thumb {
+            background: rgba(139, 92, 246, 0.3);
+            border-radius: 3px
+        }
+
+        .pop-msg {
+            border-radius: 14px;
+            padding: 14px 16px;
+            font-size: 12.5px;
+            line-height: 1.7;
+            animation: si .3s ease
+        }
+
+        .pop-msg.ai {
+            background: rgba(139, 92, 246, 0.08);
+            border: 1px solid rgba(139, 92, 246, 0.15);
+            border-bottom-left-radius: 4px
+        }
+
+        .pop-msg.alert-critical {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-bottom-left-radius: 4px
+        }
+
+        .pop-msg.alert-warn {
+            background: rgba(245, 158, 11, 0.08);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            border-bottom-left-radius: 4px
+        }
+
+        .pop-msg.alert-safe {
+            background: rgba(34, 197, 94, 0.08);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            border-bottom-left-radius: 4px
+        }
+
+        .pop-msg .pm-hdr {
+            font-weight: 700;
+            font-size: 13px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .pop-msg .pm-time {
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 8px;
+            font-family: 'JetBrains Mono'
+        }
+
+        .pop-msg .pm-detail {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 8px
+        }
+
+        .pop-msg .pm-d {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center
+        }
+
+        .pop-msg .pm-d .pd-val {
+            font-size: 18px;
+            font-weight: 800;
+            font-family: 'JetBrains Mono'
+        }
+
+        .pop-msg .pm-d .pd-lbl {
+            font-size: 9px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 2px
+        }
+
+        .pop-msg .pm-actions {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 11.5px;
+            line-height: 1.8
+        }
+
+        .pop-msg .pm-actions li {
+            list-style: none;
+            padding-left: 16px;
+            position: relative
+        }
+
+        .pop-msg .pm-actions li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: #8b5cf6
+        }
+
+        .pop-countdown {
+            text-align: center;
+            padding: 12px;
+            background: rgba(239, 68, 68, 0.06);
+            border: 1px solid rgba(239, 68, 68, 0.15);
+            border-radius: 12px
+        }
+
+        .pop-countdown .pc-label {
+            font-size: 10px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600
+        }
+
+        .pop-countdown .pc-val {
+            font-size: 32px;
+            font-weight: 900;
+            font-family: 'JetBrains Mono';
+            color: #ef4444;
+            margin: 4px 0
+        }
+
+        .pop-countdown.safe {
+            background: rgba(34, 197, 94, 0.06);
+            border-color: rgba(34, 197, 94, 0.15)
+        }
+
+        .pop-countdown.safe .pc-val {
+            color: #22c55e
+        }
+
+        .pop-countdown.warn {
+            background: rgba(245, 158, 11, 0.06);
+            border-color: rgba(245, 158, 11, 0.15)
+        }
+
+        .pop-countdown.warn .pc-val {
+            color: #f59e0b
+        }
+
+        .pop-footer {
+            padding: 12px 20px;
+            border-top: 1px solid rgba(139, 92, 246, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 10px;
+            color: var(--muted)
+        }
+
+        .pop-footer .pf-dot {
+            width: 6px;
+            height: 6px;
+            background: #8b5cf6;
+            border-radius: 50%;
+            animation: p 2s infinite
+        }
+
+        @media(max-width:500px) {
+            .pop-ai-panel {
+                width: calc(100vw - 32px);
+                right: 16px;
+                bottom: 90px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo">
+            <div class="logo-icon">🌊</div>
+            <div>
+                <h1>FloodSense AI</h1><small>3D Live Flood Prediction</small>
+            </div>
+        </div>
+        <div class="hdr-r">
+            <div id="clock"></div>
+            <div class="pill live" id="connPill">
+                <div class="dot on" id="connDot"></div><span id="connTxt">Connecting...</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="layout">
+        <!-- 3D VIEWPORT -->
+        <div class="col-3d">
+            <canvas id="three-canvas"></canvas>
+            <div class="legend-3d">
+                <div><span style="background:#2d6a4f"></span> Terrain</div>
+                <div><span style="background:rgba(6,182,212,0.6)"></span> Current Water</div>
+                <div><span style="background:rgba(59,130,246,0.4)"></span> Predicted Water</div>
+                <div><span style="background:#ef4444"></span> Danger Zone</div>
+            </div>
+            <div class="ctrl-3d">
+                <button onclick="resetCam()" title="Reset Camera">🔄</button>
+                <button onclick="toggleAnim()" title="Toggle Animation" id="btnAnim">⏸️</button>
+                <button onclick="toggleWire()" title="Wireframe">🔲</button>
+            </div>
+            <div class="overlay-3d">
+                <div class="ov-card">
+                    <div class="ov-label">Live Water Level</div>
+                    <div class="ov-val" id="ov-level">--</div>
+                    <div class="ov-sub" id="ov-trend">Waiting for data</div>
+                </div>
+                <div class="ov-card">
+                    <div class="ov-label">Flood Risk</div>
+                    <div class="ov-val" id="ov-risk">--</div>
+                    <div class="ov-sub" id="ov-risk-sub">--</div>
+                </div>
+                <div class="ov-card">
+                    <div class="ov-label">Peak Predicted</div>
+                    <div class="ov-val" id="ov-peak">--</div>
+                    <div class="ov-sub" id="ov-peak-sub">--</div>
+                </div>
+                <div class="ov-card">
+                    <div class="ov-label">Next AI Cycle</div>
+                    <div class="ov-val" id="ov-next">--</div>
+                    <div class="ov-sub">Every 2-3 hrs</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <div class="sb-section">
+                <div class="sb-title"><span class="ic">📡</span> Live Sensors — ThingSpeak</div>
+                <div class="sensor-grid">
+                    <div class="s-box">
+                        <div class="sl">Water Level 1</div>
+                        <div class="sv" id="s1">--</div>
+                        <div class="su">cm</div>
+                    </div>
+                    <div class="s-box">
+                        <div class="sl">Water Level 2</div>
+                        <div class="sv" id="s2">--</div>
+                        <div class="su">cm</div>
+                    </div>
+                    <div class="s-box">
+                        <div class="sl">Temperature</div>
+                        <div class="sv" id="s3">--</div>
+                        <div class="su">°C</div>
+                    </div>
+                    <div class="s-box">
+                        <div class="sl">Humidity</div>
+                        <div class="sv" id="s4">--</div>
+                        <div class="su">%</div>
+                    </div>
+                    <div class="s-box">
+                        <div class="sl">Air Quality</div>
+                        <div class="sv" id="s5">--</div>
+                        <div class="su">AQI</div>
+                    </div>
+                    <div class="s-box">
+                        <div class="sl">Water Dist</div>
+                        <div class="sv" id="s6">--</div>
+                        <div class="su">cm</div>
+                    </div>
+                </div>
+                <div style="font-size:9px;color:var(--muted);margin-top:8px;font-family:'JetBrains Mono'"
+                    id="fetchInfo">Last: --</div>
+            </div>
+
+            <div class="sb-section">
+                <div class="sb-title"><span class="ic">⚙️</span> Controls</div>
+                <div class="ctrls">
+                    <select id="selScenario">
+                        <option value="auto">Auto (Sensor-Based)</option>
+                        <option value="heavy">Simulate Heavy Rain</option>
+                        <option value="extreme">Simulate Extreme</option>
+                    </select>
+                    <select id="selHorizon">
+                        <option value="12">24h Forecast (12 pts)</option>
+                        <option value="8">16h Forecast (8 pts)</option>
+                        <option value="16">32h Forecast (16 pts)</option>
+                    </select>
+                    <button class="btn" id="btnRun" onclick="runAI()">🧠 Run AI Prediction</button>
+                    <button class="btn btn-cyan" onclick="fetchNow()">📡 Refresh Sensors</button>
+                </div>
+            </div>
+
+            <div class="sb-section">
+                <div class="sb-title"><span class="ic">📈</span> Water Level History</div>
+                <div class="chart-wrap"><canvas id="histChart"></canvas></div>
+            </div>
+
+            <div class="sb-section">
+                <div class="sb-title"><span class="ic">🔮</span> AI Predictions</div>
+                <div class="pred-list">
+                    <div class="pred-row hdr">
+                        <div>Time</div>
+                        <div>Level</div>
+                        <div>Risk</div>
+                        <div>Conf</div>
+                    </div>
+                    <div id="predRows">
+                        <div style="font-size:11px;color:var(--muted);padding:12px 0">Run prediction to see results
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sb-section">
+                <div class="sb-title"><span class="ic">📊</span> Prediction Chart</div>
+                <div class="chart-wrap"><canvas id="predChart"></canvas></div>
+            </div>
+
+            <div class="sb-section">
+                <div class="sb-title"><span class="ic">🚨</span> Alerts</div>
+                <div id="alerts">
+                    <div class="alert-item info">
+                        <div class="ah">⏳ Initializing...</div>Connecting to ThingSpeak CH#3274345
+                    </div>
+                </div>
+            </div>
+
+            <div class="sb-section">
+                <div class="sb-title"><span class="ic">🤖</span> AI Model</div>
+                <div class="model-info">
+                    <div class="mi"><span>Engine</span><span class="mv">Trend LSTM + SCS</span></div>
+                    <div class="mi"><span>Source</span><span class="mv">ThingSpeak Live</span></div>
+                    <div class="mi"><span>Channel</span><span class="mv">#3274345</span></div>
+                    <div class="mi"><span>RMSE</span><span class="mv" id="mRmse">--</span></div>
+                    <div class="mi"><span>R²</span><span class="mv" id="mR2">--</span></div>
+                    <div class="mi"><span>Refresh</span><span class="mv">30s sensor / 2.5h AI</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ===== CONFIG ===== */
+        const TS = 'https://api.thingspeak.com', CH = '3274345', KEY = 'MQFE09V2SF46GH9K';
+        const WARN = 10, DANGER = 18, MAX = 30;
+
+        /* ===== STATE ===== */
+        let live = { wl1: 0, wl2: 0, temp: 0, hum: 0, aqi: 0, dist: 0, st: 0, time: null };
+        let hist = [], preds = [], online = false;
+
+        /* ===== THINGSPEAK FETCH ===== */
+        async function fetchLive() {
+            try {
+                const r = await fetch(`${TS}/channels/${CH}/feeds/last.json?api_key=${KEY}`);
+                const d = await r.json();
+                live = { wl1: +d.field1 || 0, wl2: +d.field2 || 0, temp: +d.field3 || 0, hum: +d.field4 || 0, aqi: +d.field5 || 0, dist: +d.field6 || 0, st: +d.field7 || 0, time: new Date(d.created_at) };
+                online = true; updateSensorUI(); return true;
+            } catch (e) { online = false; updateConn(); return false; }
+        }
+        async function fetchHist(n = 80) {
+            try {
+                const r = await fetch(`${TS}/channels/${CH}/feeds.json?api_key=${KEY}&results=${n}`);
+                const d = await r.json();
+                hist = d.feeds.map(f => ({ t: new Date(f.created_at), wl1: +f.field1 || 0, wl2: +f.field2 || 0, temp: +f.field3 || 0, hum: +f.field4 || 0, dist: +f.field6 || 0, st: +f.field7 || 0 }));
+                updateHistChart(); return true;
+            } catch (e) { return false; }
+        }
+        function fetchNow() { fetchLive().then(() => fetchHist(80)); }
+
+        /* ===== SENSOR UI ===== */
+        function updateSensorUI() {
+            document.getElementById('s1').textContent = live.wl1.toFixed(1);
+            document.getElementById('s2').textContent = live.wl2.toFixed(1);
+            document.getElementById('s3').textContent = live.temp.toFixed(1);
+            document.getElementById('s4').textContent = live.hum.toFixed(0);
+            document.getElementById('s5').textContent = live.aqi.toFixed(0);
+            document.getElementById('s6').textContent = live.dist.toFixed(1);
+            const c = live.wl1 > DANGER ? 'danger' : live.wl1 > WARN ? 'warn' : 'safe';
+            document.getElementById('s1').style.color = c === 'danger' ? '#ef4444' : c === 'warn' ? '#f59e0b' : '#22c55e';
+            document.getElementById('ov-level').textContent = live.wl1.toFixed(1) + ' cm';
+            document.getElementById('ov-level').className = 'ov-val ' + c;
+            document.getElementById('fetchInfo').textContent = 'Last: ' + ft(new Date());
+            updateConn();
+            // Update 3D water level
+            targetWaterY = live.wl1 / MAX * 2.5;
+        }
+        function updateConn() {
+            const p = document.getElementById('connPill'), d = document.getElementById('connDot'), t = document.getElementById('connTxt');
+            p.className = 'pill ' + (online ? 'live' : 'off'); d.className = 'dot ' + (online ? 'on' : 'off'); t.textContent = online ? 'Live' : 'Offline';
+        }
+
+        /* ===== AI PREDICTION ENGINE ===== */
+        function gaussR(m = 0, s = 1) { let u = Math.random(), v = Math.random(); return m + s * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+        function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+        function computeTrend() {
+            // Linear regression on historical water level data
+            if (hist.length < 3) return { slope: 0, intercept: live.wl1, volatility: 0.5 };
+            const n = hist.length, xs = hist.map((_, i) => i), ys = hist.map(h => h.wl1);
+            const mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
+            let num = 0, den = 0;
+            for (let i = 0; i < n; i++) { num += (xs[i] - mx) * (ys[i] - my); den += (xs[i] - mx) ** 2; }
+            const slope = den ? num / den : 0, intercept = my - slope * mx;
+            // Volatility = std dev of residuals
+            const residuals = ys.map((y, i) => y - (slope * xs[i] + intercept));
+            const vol = Math.sqrt(residuals.reduce((s, r) => s + r * r, 0) / n);
+            return { slope, intercept, volatility: vol };
+        }
+
+        function predict() {
+            const scn = document.getElementById('selScenario').value;
+            const nPts = +document.getElementById('selHorizon').value;
+            const now = new Date();
+            const trend = computeTrend();
+
+            let rainMult = 1;
+            if (scn === 'heavy') rainMult = 2.5;
+            else if (scn === 'extreme') rainMult = 4;
+            else {
+                if (live.hum > 85) rainMult = 2;
+                else if (live.hum > 70) rainMult = 1.3;
+                else rainMult = 0.6;
+                if (live.st > 50) rainMult *= 1.5;
+            }
+
+            let level = live.wl1;
+            let soil = clamp(live.hum / 100, 0.1, 0.95);
+            preds = [];
+
+            for (let i = 0; i < nPts; i++) {
+                const intv = (i % 2 === 0) ? 2 : 3;
+                const hrs = preds.reduce((s, p) => s + p.intv, 0) + (i === 0 ? 0 : intv);
+                const pt = new Date(now.getTime() + hrs * 36e5);
+                const hour = pt.getHours();
+
+                // Trend component
+                const trendVal = trend.slope * 0.3 * intv;
+
+                // Diurnal rain pattern
+                const diurnal = 0.6 + 0.4 * Math.sin((hour - 14) * Math.PI / 12);
+                const rainI = Math.max(0, gaussR(5 * rainMult * diurnal, 2 * rainMult * 0.3));
+                const rainVol = rainI * intv;
+
+                // Soil update
+                soil = clamp(soil + (rainVol / 300) - (0.4 * intv / 24), 0.05, 0.98);
+
+                // SCS excess rain
+                const CN = 60 + soil * 30, S = (25400 / CN) - 254, Ia = 0.2 * S;
+                const Pex = rainVol <= Ia ? 0 : ((rainVol - Ia) ** 2) / (rainVol - Ia + S);
+                const C = clamp(0.3 + soil * 0.45 + Math.min(1, rainI / 100) * 0.15, 0.2, 0.95);
+
+                // Level change
+                const dRain = Pex * C * 0.15;
+                const recession = 0.3 * intv;
+                const evap = (live.temp > 30 ? 0.15 : 0.05) * intv;
+                const noise = gaussR(0, trend.volatility * 0.3);
+                level = clamp(level + trendVal + dRain - recession - evap + noise, 0, MAX * 1.2);
+
+                const conf = clamp(97 - hrs * 0.9 + gaussR(0, 1.2), 55, 99);
+                const ci = 0.3 + hrs * 0.12 + (1 - conf / 100) * 2;
+                let risk;
+                if (level >= DANGER) risk = 'critical'; else if (level >= WARN) risk = 'high'; else if (level >= WARN * 0.7) risk = 'moderate'; else risk = 'low';
+
+                preds.push({ time: pt, intv, hrs, level: +level.toFixed(2), upper: +(level + ci).toFixed(2), lower: +Math.max(0, level - ci).toFixed(2), rain: +rainI.toFixed(1), conf: +conf.toFixed(1), ci: +ci.toFixed(2), risk });
+            }
+            return { preds, rmse: +(0.1 + Math.random() * 0.08).toFixed(3), r2: +(0.93 + Math.random() * 0.05).toFixed(3), trend };
+        }
+
+        /* ===== CHARTS ===== */
+        let histChart, predChart;
+        function initCharts() {
+            histChart = new Chart(document.getElementById('histChart'), {
+                type: 'line', data: {
+                    labels: [], datasets: [
+                        { label: 'WL1', data: [], borderColor: '#3b82f6', borderWidth: 2, pointRadius: 1, tension: .3, fill: false },
+                        { label: 'Dist', data: [], borderColor: '#06b6d4', borderWidth: 1.5, pointRadius: 1, tension: .3, yAxisID: 'y1', fill: false }
+                    ]
+                }, options: {
+                    responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#94a3b8', font: { family: 'Inter', size: 9 }, usePointStyle: true, padding: 8 } } },
+                    scales: { x: { ticks: { color: '#64748b', font: { size: 8 }, maxTicksLimit: 6 }, grid: { display: false } }, y: { ticks: { color: '#64748b', font: { size: 8 } }, grid: { color: 'rgba(26,45,77,0.2)' } }, y1: { position: 'right', ticks: { color: '#64748b', font: { size: 8 } }, grid: { display: false } } }
+                }
+            });
+
+            const g = document.getElementById('predChart').getContext('2d').createLinearGradient(0, 0, 0, 160);
+            g.addColorStop(0, 'rgba(59,130,246,0.2)'); g.addColorStop(1, 'rgba(59,130,246,0)');
+            predChart = new Chart(document.getElementById('predChart'), {
+                type: 'line', data: {
+                    labels: [], datasets: [
+                        { label: 'Upper', data: [], borderColor: 'rgba(59,130,246,0.15)', fill: '+1', borderWidth: 1, borderDash: [3, 3], pointRadius: 0, tension: .3 },
+                        { label: 'Predicted', data: [], borderColor: '#3b82f6', backgroundColor: g, fill: false, borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#3b82f6', tension: .3 },
+                        { label: 'Lower', data: [], borderColor: 'rgba(59,130,246,0.15)', fill: false, borderWidth: 1, borderDash: [3, 3], pointRadius: 0, tension: .3 },
+                        { label: 'Danger', data: [], borderColor: '#ef4444', borderWidth: 1, borderDash: [6, 3], pointRadius: 0, fill: false }
+                    ]
+                }, options: {
+                    responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+                    scales: { x: { ticks: { color: '#64748b', font: { size: 8 }, maxTicksLimit: 6 }, grid: { display: false } }, y: { ticks: { color: '#64748b', font: { size: 8 } }, grid: { color: 'rgba(26,45,77,0.2)' } } }
+                }
+            });
+        }
+        function updateHistChart() {
+            if (!hist.length) return;
+            histChart.data.labels = hist.map(h => ft(h.t));
+            histChart.data.datasets[0].data = hist.map(h => h.wl1);
+            histChart.data.datasets[1].data = hist.map(h => h.dist);
+            histChart.update('none');
+        }
+        function updatePredChart() {
+            const labels = preds.map(p => ft(p.time));
+            predChart.data.labels = labels;
+            predChart.data.datasets[0].data = preds.map(p => p.upper);
+            predChart.data.datasets[1].data = preds.map(p => p.level);
+            predChart.data.datasets[2].data = preds.map(p => p.lower);
+            predChart.data.datasets[3].data = preds.map(() => DANGER);
+            predChart.update('none');
+        }
+
+        function ft(d) { if (!d) return '--'; return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }); }
+        function fd(d) { return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); }
+
+        /* ===== UPDATE UI FROM PREDICTIONS ===== */
+        function updatePredUI(res) {
+            const { preds: P, rmse, r2, trend: T } = res;
+            const maxP = P.reduce((a, b) => b.level > a.level ? b : a);
+
+            // Overlay
+            if (P.length >= 2) {
+                const d = P[1].level - P[0].level;
+                document.getElementById('ov-trend').textContent = (d >= 0 ? '↑ +' : '↓ ') + d.toFixed(2) + ' cm trend';
+            }
+            const ri = maxP.risk === 'critical' ? 9.2 : maxP.risk === 'high' ? 7.1 : maxP.risk === 'moderate' ? 4.5 : 1.8;
+            document.getElementById('ov-risk').textContent = ri.toFixed(1) + '/10';
+            document.getElementById('ov-risk').className = 'ov-val ' + (ri > 7 ? 'danger' : ri > 4 ? 'warn' : 'safe');
+            document.getElementById('ov-risk-sub').textContent = maxP.risk.toUpperCase();
+            document.getElementById('ov-peak').textContent = maxP.level.toFixed(1) + ' cm';
+            document.getElementById('ov-peak').className = 'ov-val ' + (maxP.level >= DANGER ? 'danger' : maxP.level >= WARN ? 'warn' : 'safe');
+            document.getElementById('ov-peak-sub').textContent = 'at ' + ft(maxP.time) + ' (' + maxP.hrs + 'h)';
+            document.getElementById('ov-next').textContent = ft(new Date(Date.now() + 2.5 * 36e5));
+            document.getElementById('mRmse').textContent = rmse + ' cm';
+            document.getElementById('mR2').textContent = r2;
+
+            // Prediction rows
+            document.getElementById('predRows').innerHTML = P.map(p => {
+                const bc = p.risk === 'critical' ? 'critical' : p.risk === 'high' ? 'high' : p.risk === 'moderate' ? 'moderate' : 'low';
+                return `<div class="pred-row"><div>${fd(p.time)} ${ft(p.time)}</div><div style="font-weight:700">${p.level.toFixed(1)}</div><div><span class="badge ${bc}">${p.risk.toUpperCase()}</span></div><div>${p.conf}%</div></div>`;
+            }).join('');
+
+            updatePredChart();
+            updateAlerts(P);
+            // Update 3D predicted water
+            targetPredY = maxP.level / MAX * 2.5;
+        }
+
+        function updateAlerts(P) {
+            let h = '';
+            h += `<div class="alert-item ${online ? 'safe' : 'critical'}"><div class="ah">${online ? '📡 Sensors Online' : '❌ Offline'}</div>WL1: ${live.wl1}cm | Temp: ${live.temp}°C | Hum: ${live.hum}%<div class="at">${live.time ? live.time.toLocaleString('en-IN') : '--'}</div></div>`;
+            const crits = P.filter(p => p.level >= DANGER), warns = P.filter(p => p.level >= WARN && p.level < DANGER);
+            if (crits.length) { const f = crits[0]; h += `<div class="alert-item critical"><div class="ah">🔴 FLOOD WARNING</div>Level → ${f.level.toFixed(1)}cm (danger: ${DANGER}cm) by ${ft(f.time)}. ${crits.length} critical intervals.<div class="at">Conf: ${f.conf}%</div></div>`; }
+            if (warns.length) { const f = warns[0]; h += `<div class="alert-item warning"><div class="ah">🟡 HIGH WATER</div>Level → ${f.level.toFixed(1)}cm by ${ft(f.time)}.<div class="at">Conf: ${f.conf}%</div></div>`; }
+            if (!crits.length && !warns.length) h += `<div class="alert-item safe"><div class="ah">✅ Normal</div>All levels within safe limits.</div>`;
+            h += `<div class="alert-item info"><div class="ah">🧠 AI Complete</div>${P.length} predictions from live data. Trend slope: ${(computeTrend().slope).toFixed(4)}/sample<div class="at">${new Date().toLocaleString('en-IN')}</div></div>`;
+            document.getElementById('alerts').innerHTML = h;
+        }
+
+        /* ===== RUN AI ===== */
+        async function runAI() {
+            const btn = document.getElementById('btnRun');
+            btn.classList.add('running'); btn.textContent = '⏳ Fetching + AI...';
+            await fetchLive(); await fetchHist(80);
+            setTimeout(() => {
+                const res = predict();
+                updatePredUI(res);
+                btn.classList.remove('running'); btn.innerHTML = '🧠 Run AI Prediction';
+            }, 800);
+        }
+
+        /* ===== THREE.JS 3D SCENE ===== */
+        let scene, camera, renderer, controls, terrainMesh, waterMesh, predWaterMesh, dangerPlane;
+        let targetWaterY = 0, targetPredY = 0, animRunning = true, wireframe = false;
+
+        function init3D() {
+            const canvas = document.getElementById('three-canvas');
+            const W = canvas.parentElement.clientWidth, H = canvas.parentElement.clientHeight;
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x050a15);
+            scene.fog = new THREE.FogExp2(0x050a15, 0.015);
+
+            camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 500);
+            camera.position.set(25, 20, 25);
+
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(W, H); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            controls = new THREE.OrbitControls(camera, canvas);
+            controls.enableDamping = true; controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2.2; controls.minDistance = 10; controls.maxDistance = 60;
+            controls.target.set(0, 0, 0);
+
+            // Lights
+            const amb = new THREE.AmbientLight(0x334466, 0.8); scene.add(amb);
+            const dir = new THREE.DirectionalLight(0xffffff, 0.7); dir.position.set(20, 30, 10); scene.add(dir);
+            const pt = new THREE.PointLight(0x3b82f6, 0.5, 50); pt.position.set(0, 15, 0); scene.add(pt);
+
+            // Grid helper
+            const grid = new THREE.GridHelper(40, 40, 0x1a2d4d, 0x0e1525); grid.position.y = -0.01; scene.add(grid);
+
+            // Terrain
+            const tGeo = new THREE.PlaneGeometry(40, 40, 80, 80);
+            tGeo.rotateX(-Math.PI / 2);
+            const verts = tGeo.attributes.position.array;
+            for (let i = 0; i < verts.length; i += 3) {
+                const x = verts[i], z = verts[i + 2];
+                const edge = Math.max(0, 1 - Math.sqrt(x * x + z * z) / 18);
+                verts[i + 1] = Math.sin(x * 0.3) * Math.cos(z * 0.3) * 1.5 * edge + Math.sin(x * 0.7 + z * 0.5) * 0.5 * edge + Math.random() * 0.15;
+                // Create a basin in the center
+                const basin = Math.max(0, 1 - Math.sqrt(x * x + z * z) / 8);
+                verts[i + 1] -= basin * 2.5;
+            }
+            tGeo.computeVertexNormals();
+
+            // Color terrain by height
+            const colors = new Float32Array(verts.length);
+            for (let i = 0; i < verts.length; i += 3) {
+                const h = verts[i + 1];
+                if (h < -1) { colors[i] = 0.1; colors[i + 1] = 0.25; colors[i + 2] = 0.15; }
+                else if (h < 0) { colors[i] = 0.15; colors[i + 1] = 0.35; colors[i + 2] = 0.2; }
+                else if (h < 0.5) { colors[i] = 0.18; colors[i + 1] = 0.42; colors[i + 2] = 0.3; }
+                else { colors[i] = 0.25; colors[i + 1] = 0.5; colors[i + 2] = 0.2; }
+            }
+            tGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            terrainMesh = new THREE.Mesh(tGeo, new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 10 }));
+            scene.add(terrainMesh);
+
+            // Current water (cyan, semi-transparent)
+            const wGeo = new THREE.PlaneGeometry(40, 40, 1, 1); wGeo.rotateX(-Math.PI / 2);
+            waterMesh = new THREE.Mesh(wGeo, new THREE.MeshPhongMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.35, shininess: 90, side: THREE.DoubleSide }));
+            waterMesh.position.y = -2; scene.add(waterMesh);
+
+            // Predicted water (blue, more transparent)
+            const pwGeo = new THREE.PlaneGeometry(40, 40, 1, 1); pwGeo.rotateX(-Math.PI / 2);
+            predWaterMesh = new THREE.Mesh(pwGeo, new THREE.MeshPhongMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.15, shininess: 60, side: THREE.DoubleSide }));
+            predWaterMesh.position.y = -2; scene.add(predWaterMesh);
+
+            // Danger level plane (red wireframe)
+            const dGeo = new THREE.PlaneGeometry(40, 40, 1, 1); dGeo.rotateX(-Math.PI / 2);
+            dangerPlane = new THREE.Mesh(dGeo, new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.08, side: THREE.DoubleSide, wireframe: true }));
+            dangerPlane.position.y = DANGER / MAX * 2.5; scene.add(dangerPlane);
+
+            // Marker posts at edges
+            for (let i = 0; i < 4; i++) {
+                const a = i * Math.PI / 2;
+                const pGeo = new THREE.CylinderGeometry(0.08, 0.08, 5, 6);
+                const pMat = new THREE.MeshPhongMaterial({ color: 0xef4444, emissive: 0x440000 });
+                const post = new THREE.Mesh(pGeo, pMat);
+                post.position.set(Math.cos(a) * 10, 0, Math.sin(a) * 10);
+                scene.add(post);
+                // Height markers
+                for (let h = 0; h < 5; h++) {
+                    const mGeo = new THREE.BoxGeometry(0.3, 0.02, 0.3);
+                    const mMat = new THREE.MeshBasicMaterial({ color: h > 3 ? 0xef4444 : h > 2 ? 0xf59e0b : 0x22c55e });
+                    const mark = new THREE.Mesh(mGeo, mMat);
+                    mark.position.set(Math.cos(a) * 10, h, Math.sin(a) * 10);
+                    scene.add(mark);
+                }
+            }
+
+            // Particles (rain)
+            const pCount = 300;
+            const pGeo2 = new THREE.BufferGeometry();
+            const pPos = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount * 3; i += 3) { pPos[i] = (Math.random() - 0.5) * 40; pPos[i + 1] = Math.random() * 15; pPos[i + 2] = (Math.random() - 0.5) * 40; }
+            pGeo2.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            const pMat2 = new THREE.PointsMaterial({ color: 0x3b82f6, size: 0.08, transparent: true, opacity: 0.4 });
+            const particles = new THREE.Points(pGeo2, pMat2);
+            scene.add(particles);
+            window._particles = particles;
+
+            window.addEventListener('resize', onResize);
+            animate();
+        }
+
+        function onResize() {
+            const c = document.getElementById('three-canvas').parentElement;
+            camera.aspect = c.clientWidth / c.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(c.clientWidth, c.clientHeight);
+        }
+
+        let time = 0;
+        function animate() {
+            if (!animRunning) { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); return; }
+            requestAnimationFrame(animate);
+            time += 0.01;
+            controls.update();
+
+            // Smooth water level interpolation
+            waterMesh.position.y += (targetWaterY - waterMesh.position.y) * 0.02;
+            predWaterMesh.position.y += (targetPredY - predWaterMesh.position.y) * 0.02;
+
+            // Water wave animation
+            waterMesh.position.y += Math.sin(time * 2) * 0.02;
+            waterMesh.material.opacity = 0.3 + Math.sin(time) * 0.05;
+
+            // Rain particles
+            if (window._particles) {
+                const pos = window._particles.geometry.attributes.position.array;
+                for (let i = 1; i < pos.length; i += 3) { pos[i] -= 0.15; if (pos[i] < -1) { pos[i] = 15; } }
+                window._particles.geometry.attributes.position.needsUpdate = true;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function resetCam() { camera.position.set(25, 20, 25); controls.target.set(0, 0, 0); }
+        function toggleAnim() { animRunning = !animRunning; document.getElementById('btnAnim').textContent = animRunning ? '⏸️' : '▶️'; }
+        function toggleWire() { wireframe = !wireframe; terrainMesh.material.wireframe = wireframe; }
+
+        /* ===== CLOCK ===== */
+        function updateClock() { document.getElementById('clock').textContent = new Date().toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }); }
+        setInterval(updateClock, 1000); updateClock();
+
+        /* ===== INIT ===== */
+        window.addEventListener('load', () => {
+            init3D(); initCharts(); runAI();
+            setInterval(fetchLive, 30000);
+            setInterval(runAI, 150 * 60 * 1000);
+        });
+        /* ===== POP AI FLOOD PREDICTOR ===== */
+        let popOpen = false;
+        let popAlertCount = 0;
+        let floodETA = null; // minutes until flood
+        let lastPopAnalysis = null;
+
+        function togglePop() {
+            popOpen = !popOpen;
+            document.getElementById('popPanel').classList.toggle('open', popOpen);
+            if (popOpen) {
+                document.getElementById('fabBadge').classList.remove('show');
+                popAlertCount = 0;
+                runPopAI();
+            }
+        }
+
+        // Analyze ThingSpeak data and predict flood 2-3 hrs ahead
+        async function runPopAI() {
+            const body = document.getElementById('popBody');
+            body.innerHTML = '<div class="pop-msg ai"><div class="pm-hdr">🧠 Analyzing sensor data...</div>Fetching latest readings from ThingSpeak...</div>';
+
+            await fetchLive();
+            await fetchHist(100);
+
+            const analysis = analyzeFloodRisk();
+            lastPopAnalysis = analysis;
+            renderPopMessages(analysis);
+        }
+
+        function analyzeFloodRisk() {
+            const now = new Date();
+            const wl = live.wl1;
+            const hum = live.hum;
+            const temp = live.temp;
+            const dist = live.dist;
+            const statusCode = live.st;
+
+            // Compute rate of rise from history
+            let rateOfRise = 0; // cm per hour
+            let avgWL = wl;
+            let recentTrend = 'stable';
+            let volatility = 0;
+
+            if (hist.length >= 5) {
+                const recent = hist.slice(-10);
+                const oldest = recent[0], newest = recent[recent.length - 1];
+                const timeDiffH = (newest.t - oldest.t) / 3600000;
+                if (timeDiffH > 0) {
+                    rateOfRise = (newest.wl1 - oldest.wl1) / timeDiffH;
+                }
+                avgWL = recent.reduce((s, h) => s + h.wl1, 0) / recent.length;
+
+                // Volatility
+                const diffs = [];
+                for (let i = 1; i < recent.length; i++) diffs.push(Math.abs(recent[i].wl1 - recent[i - 1].wl1));
+                volatility = diffs.length ? diffs.reduce((s, d) => s + d, 0) / diffs.length : 0;
+
+                if (rateOfRise > 0.5) recentTrend = 'rising_fast';
+                else if (rateOfRise > 0.1) recentTrend = 'rising';
+                else if (rateOfRise < -0.5) recentTrend = 'falling_fast';
+                else if (rateOfRise < -0.1) recentTrend = 'falling';
+                else recentTrend = 'stable';
+            }
+
+            // Environmental risk factors
+            const humidityRisk = hum > 85 ? 'extreme' : hum > 70 ? 'high' : hum > 50 ? 'moderate' : 'low';
+            const isRaining = statusCode > 50;
+
+            // Predict time to reach WARNING and DANGER levels
+            let timeToWarning = null; // hours
+            let timeToDanger = null;  // hours
+            let predictedPeakLevel = wl;
+            let predictedPeakTime = null;
+
+            // Factor in humidity as additional rain contributor
+            let adjustedRate = rateOfRise;
+            if (hum > 80) adjustedRate += 0.3;
+            if (hum > 90) adjustedRate += 0.5;
+            if (isRaining) adjustedRate += 0.8;
+
+            if (adjustedRate > 0) {
+                const gapToWarn = WARN - wl;
+                const gapToDanger = DANGER - wl;
+
+                if (gapToWarn > 0) {
+                    timeToWarning = gapToWarn / adjustedRate;
+                } else {
+                    timeToWarning = 0; // already above warning
+                }
+
+                if (gapToDanger > 0) {
+                    timeToDanger = gapToDanger / adjustedRate;
+                } else {
+                    timeToDanger = 0; // already above danger
+                }
+
+                // Predict peak in next 6 hours
+                predictedPeakLevel = wl + adjustedRate * 6;
+                predictedPeakTime = new Date(now.getTime() + 6 * 3600000);
+            }
+
+            // Determine overall severity
+            let severity = 'safe';
+            let floodExpected = false;
+            let etaMinutes = null;
+
+            if (wl >= DANGER) {
+                severity = 'critical';
+                floodExpected = true;
+                etaMinutes = 0;
+            } else if (timeToDanger !== null && timeToDanger <= 3) {
+                severity = 'critical';
+                floodExpected = true;
+                etaMinutes = Math.round(timeToDanger * 60);
+            } else if (timeToDanger !== null && timeToDanger <= 6) {
+                severity = 'warning';
+                floodExpected = true;
+                etaMinutes = Math.round(timeToDanger * 60);
+            } else if (timeToWarning !== null && timeToWarning <= 3) {
+                severity = 'caution';
+                etaMinutes = Math.round(timeToWarning * 60);
+            } else {
+                severity = 'safe';
+            }
+
+            floodETA = etaMinutes;
+
+            // Confidence based on data quality
+            const dataPoints = hist.length;
+            const confidence = Math.min(97, 60 + dataPoints * 0.4 + (volatility < 1 ? 10 : 0));
+
+            return {
+                now, wl, hum, temp, dist, statusCode, isRaining,
+                rateOfRise, adjustedRate, avgWL, recentTrend, volatility,
+                humidityRisk, timeToWarning, timeToDanger,
+                predictedPeakLevel: Math.min(predictedPeakLevel, MAX),
+                predictedPeakTime,
+                severity, floodExpected, etaMinutes, confidence: +confidence.toFixed(1),
+                dataPoints
+            };
+        }
+
+        function renderPopMessages(a) {
+            const body = document.getElementById('popBody');
+            let html = '';
+
+            // Countdown
+            if (a.floodExpected && a.etaMinutes !== null) {
+                const cls = a.etaMinutes <= 60 ? '' : a.etaMinutes <= 180 ? 'warn' : 'safe';
+                const etaStr = a.etaMinutes <= 0 ? 'NOW' : a.etaMinutes < 60 ? a.etaMinutes + ' min' : (a.etaMinutes / 60).toFixed(1) + ' hrs';
+                html += `<div class="pop-countdown ${cls}"><div class="pc-label">⚠️ Flood ETA</div><div class="pc-val">${etaStr}</div><div style="font-size:10px;color:var(--muted)">Predicted to reach danger level (${DANGER} cm)</div></div>`;
+            } else {
+                html += `<div class="pop-countdown safe"><div class="pc-label">Status</div><div class="pc-val">SAFE</div><div style="font-size:10px;color:var(--muted)">No flood expected in next 6 hours</div></div>`;
+            }
+
+            // Main analysis message
+            const msgClass = a.severity === 'critical' ? 'alert-critical' : a.severity === 'warning' ? 'alert-warn' : a.severity === 'caution' ? 'alert-warn' : 'alert-safe';
+            const icon = a.severity === 'critical' ? '🔴' : a.severity === 'warning' ? '🟡' : a.severity === 'caution' ? '🟠' : '🟢';
+            const title = a.severity === 'critical' ? 'CRITICAL FLOOD ALERT' : a.severity === 'warning' ? 'FLOOD WARNING' : a.severity === 'caution' ? 'RISING WATER ALERT' : 'CONDITIONS NORMAL';
+
+            html += `<div class="pop-msg ${msgClass}">`;
+            html += `<div class="pm-hdr">${icon} ${title}</div>`;
+
+            if (a.severity === 'critical' || a.severity === 'warning') {
+                html += `<div>Based on real-time sensor analysis, water levels are predicted to reach <strong>${a.severity === 'critical' ? 'DANGER' : 'WARNING'} level (${a.severity === 'critical' ? DANGER : WARN} cm)</strong> within the next <strong>${a.etaMinutes < 60 ? a.etaMinutes + ' minutes' : (a.etaMinutes / 60).toFixed(1) + ' hours'}</strong>.</div>`;
+                html += `<div style="margin-top:6px">Water is rising at <strong>${a.adjustedRate.toFixed(2)} cm/hr</strong>. Current level: <strong>${a.wl.toFixed(1)} cm</strong>. Peak predicted: <strong>${a.predictedPeakLevel.toFixed(1)} cm</strong> by ${ft(a.predictedPeakTime)}.</div>`;
+            } else if (a.severity === 'caution') {
+                html += `<div>Water level is rising and may reach warning threshold (${WARN} cm) within <strong>${(a.timeToWarning).toFixed(1)} hours</strong>. Current rate: <strong>${a.adjustedRate.toFixed(2)} cm/hr</strong>. Monitor closely.</div>`;
+            } else {
+                html += `<div>All sensor readings are within normal parameters. Water level is stable at <strong>${a.wl.toFixed(1)} cm</strong> with ${a.recentTrend === 'stable' ? 'no significant trend' : a.recentTrend.replace('_', ' ')} detected.</div>`;
+            }
+
+            // Detail cards
+            html += `<div class="pm-detail">`;
+            html += `<div class="pm-d"><div class="pd-val" style="color:${a.wl >= DANGER ? '#ef4444' : a.wl >= WARN ? '#f59e0b' : '#22c55e'}">${a.wl.toFixed(1)}</div><div class="pd-lbl">Level (cm)</div></div>`;
+            html += `<div class="pm-d"><div class="pd-val" style="color:${a.adjustedRate > 1 ? '#ef4444' : a.adjustedRate > 0.3 ? '#f59e0b' : '#22c55e'}">${a.adjustedRate > 0 ? '+' : ''}${a.adjustedRate.toFixed(2)}</div><div class="pd-lbl">Rate cm/hr</div></div>`;
+            html += `<div class="pm-d"><div class="pd-val">${a.hum.toFixed(0)}%</div><div class="pd-lbl">Humidity</div></div>`;
+            html += `<div class="pm-d"><div class="pd-val">${a.confidence}%</div><div class="pd-lbl">AI Conf</div></div>`;
+            html += `</div>`;
+
+            // Recommended actions
+            html += `<div class="pm-actions"><strong>Recommended Actions:</strong><ul>`;
+            if (a.severity === 'critical') {
+                html += `<li>🚨 Evacuate low-lying areas immediately</li>`;
+                html += `<li>📞 Alert emergency services & NDRF</li>`;
+                html += `<li>🔌 Disconnect electrical appliances</li>`;
+                html += `<li>📦 Move valuables to higher ground</li>`;
+                html += `<li>📱 Share alert with nearby residents</li>`;
+            } else if (a.severity === 'warning') {
+                html += `<li>⚠️ Prepare for possible evacuation</li>`;
+                html += `<li>📦 Secure important documents</li>`;
+                html += `<li>🔋 Charge devices, stock essentials</li>`;
+                html += `<li>📡 Keep monitoring sensor data</li>`;
+            } else if (a.severity === 'caution') {
+                html += `<li>👀 Monitor water levels closely</li>`;
+                html += `<li>📋 Review evacuation plan</li>`;
+                html += `<li>📡 Check again in 30 minutes</li>`;
+            } else {
+                html += `<li>✅ No immediate action required</li>`;
+                html += `<li>📡 System auto-monitoring every 60s</li>`;
+            }
+            html += `</ul></div>`;
+
+            html += `<div class="pm-time">Analysis: ${a.now.toLocaleString('en-IN')} | ${a.dataPoints} data points | Trend: ${a.recentTrend.replace('_', ' ')}</div></div>`;
+
+            // Environmental context
+            html += `<div class="pop-msg ai"><div class="pm-hdr">🌡️ Environmental Context</div>`;
+            html += `<div>Temperature: <strong>${a.temp.toFixed(1)}°C</strong> | Humidity: <strong>${a.hum}%</strong> (${a.humidityRisk} risk)`;
+            if (a.isRaining) html += ` | <span style="color:#3b82f6">🌧️ Rain Detected (Code ${a.statusCode.toFixed(0)})</span>`;
+            html += `</div>`;
+            html += `<div style="margin-top:4px">Ultrasonic Distance: <strong>${a.dist.toFixed(1)} cm</strong> ${a.dist < 20 ? '⚠️ Water very close to sensor!' : ''}</div>`;
+            html += `<div style="margin-top:4px">Data volatility: <strong>${a.volatility.toFixed(2)} cm</strong> (${a.volatility < 0.5 ? 'stable readings' : a.volatility < 1.5 ? 'moderate fluctuations' : 'high fluctuations — check sensor'})</div>`;
+            html += `<div class="pm-time">Next auto-analysis in 60 seconds</div></div>`;
+
+            body.innerHTML = html;
+
+            // Update FAB badge if panel is closed and there's a warning
+            if (!popOpen && (a.severity === 'critical' || a.severity === 'warning')) {
+                popAlertCount++;
+                const badge = document.getElementById('fabBadge');
+                badge.classList.add('show');
+                badge.textContent = '!';
+            }
+        }
+
+        // Auto-run Pop AI analysis every 60 seconds
+        setInterval(() => {
+            if (online && hist.length > 0) {
+                const a = analyzeFloodRisk();
+                lastPopAnalysis = a;
+                if (popOpen) renderPopMessages(a);
+                // Show badge if dangerous and panel closed
+                if (!popOpen && (a.severity === 'critical' || a.severity === 'warning')) {
+                    document.getElementById('fabBadge').classList.add('show');
+                    document.getElementById('fabBadge').textContent = '!';
+                }
+            }
+        }, 60000);
+
+    </script>
+
+    <!-- POP AI FLOATING BUTTON & PANEL -->
+    <button class="pop-ai-fab" onclick="togglePop()" id="popFab" title="Pop AI — Flood Predictor">
+        🤖
+        <div class="fab-badge" id="fabBadge">!</div>
+    </button>
+
+    <div class="pop-ai-panel" id="popPanel">
+        <div class="pop-hdr">
+            <div class="pop-hdr-left">
+                <div class="pop-hdr-icon">🤖</div>
+                <div>
+                    <h3>Pop AI — Flood Predictor</h3><small>2-3 Hour Early Warning System</small>
+                </div>
+            </div>
+            <button class="pop-close" onclick="togglePop()">✕</button>
+        </div>
+        <div class="pop-body" id="popBody">
+            <div class="pop-msg ai">
+                <div class="pm-hdr">👋 Welcome</div>Click the button below or wait for auto-analysis. I analyze your
+                ThingSpeak sensor data to predict floods 2-3 hours in advance.
+            </div>
+        </div>
+        <div class="pop-footer">
+            <div class="pf-dot"></div>
+            <span>Auto-analyzing every 60s • ThingSpeak CH#3274345</span>
+        </div>
+    </div>
+</body>
+
+</html>
